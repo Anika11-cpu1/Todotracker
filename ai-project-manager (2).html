@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowTrack — AI Project Management</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:#0d0e12;--bg2:#13141a;--bg3:#1a1b22;--bg4:#222330;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.14);
+  --text:#e8e9f0;--text2:#8b8d9e;--text3:#5c5e72;
+  --accent:#6366f1;--accent2:#818cf8;--accent-glow:rgba(99,102,241,0.15);
+  --green:#22c55e;--green-bg:rgba(34,197,94,0.1);
+  --amber:#f59e0b;--amber-bg:rgba(245,158,11,0.1);
+  --red:#ef4444;--red-bg:rgba(239,68,68,0.1);
+  --blue:#3b82f6;--blue-bg:rgba(59,130,246,0.1);
+  --purple:#a855f7;--purple-bg:rgba(168,85,247,0.1);
+  --teal:#14b8a6;--teal-bg:rgba(20,184,166,0.1);
+  --pink:#ec4899;--pink-bg:rgba(236,72,153,0.1);
+  --radius:8px;--radius-lg:12px;--sidebar-w:230px;
+  --font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);height:100vh;display:flex;overflow:hidden;font-size:14px}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:2px}
+
+/* ── Sidebar ── */
+#sidebar{width:var(--sidebar-w);background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
+.sidebar-logo{padding:16px 14px 12px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
+.logo-mark{width:28px;height:28px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#fff;flex-shrink:0}
+.logo-name{font-size:15px;font-weight:600;letter-spacing:-0.3px}
+.logo-badge{font-size:9px;background:var(--accent-glow);color:var(--accent2);border:1px solid var(--accent);border-radius:3px;padding:1px 5px;margin-left:auto}
+.sidebar-section{padding:12px 8px 4px}
+.sidebar-label{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:1px;padding:0 6px 7px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:6px 10px;border-radius:var(--radius);cursor:pointer;color:var(--text2);font-size:13px;transition:all .15s;user-select:none;position:relative}
+.nav-item:hover{background:var(--bg4);color:var(--text)}
+.nav-item.active{background:var(--accent-glow);color:var(--accent2)}
+.nav-item.active::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:2px;height:60%;background:var(--accent);border-radius:1px}
+.nav-icon{font-size:13px;width:16px;text-align:center}
+.nav-badge{margin-left:auto;background:var(--accent-glow);color:var(--accent2);border-radius:9px;padding:1px 7px;font-size:10px;font-weight:600}
+.project-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.sidebar-bottom{margin-top:auto;border-top:1px solid var(--border);padding:10px}
+.user-card{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--radius);cursor:pointer}
+.user-card:hover{background:var(--bg4)}
+.avatar{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+.nav-sub{padding-left:26px;font-size:12px;color:var(--text3)}
+.nav-sub:hover{color:var(--text2)}
+.board-nav-item{display:flex;align-items:center;gap:8px;padding:5px 10px 5px 28px;border-radius:var(--radius);cursor:pointer;color:var(--text3);font-size:12px;transition:all .15s}
+.board-nav-item:hover{background:var(--bg4);color:var(--text2)}
+.board-nav-item.active{color:var(--accent2);background:var(--accent-glow)}
+.board-type-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+
+/* ── Main ── */
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:52px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 18px;gap:10px;flex-shrink:0}
+.topbar-title{font-size:15px;font-weight:600}
+.topbar-subtitle{color:var(--text3);font-size:11px}
+.spacer{flex:1}
+.btn{display:flex;align-items:center;gap:6px;padding:6px 13px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--bg3);color:var(--text);cursor:pointer;font-size:12px;font-family:var(--font);transition:all .15s;white-space:nowrap}
+.btn:hover{background:var(--bg4)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#5558e8}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--bg4)}
+.btn.success{background:var(--green-bg);border-color:var(--green);color:var(--green)}
+.btn.danger-soft{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+.search-bar{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:5px 11px;width:200px}
+.search-bar input{background:none;border:none;outline:none;color:var(--text);font-family:var(--font);font-size:12px;width:100%}
+.search-bar input::placeholder{color:var(--text3)}
+#content{flex:1;overflow-y:auto;padding:18px}
+.page{display:none}
+.page.active{display:block}
+
+/* ── Tags & Pills ── */
+.tag{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:600;padding:2px 7px;border-radius:9px;text-transform:uppercase;letter-spacing:.3px}
+.tag.bug{background:var(--red-bg);color:var(--red)}
+.tag.story{background:var(--blue-bg);color:var(--blue)}
+.tag.task{background:var(--teal-bg);color:var(--teal)}
+.tag.epic{background:var(--purple-bg);color:var(--purple)}
+.tag.high{background:var(--red-bg);color:var(--red)}
+.tag.medium{background:var(--amber-bg);color:var(--amber)}
+.tag.low{background:var(--green-bg);color:var(--green)}
+.status-pill{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;padding:3px 9px;border-radius:9px}
+.status-todo{background:var(--bg4);color:var(--text3)}
+.status-inprogress{background:var(--blue-bg);color:var(--blue)}
+.status-review{background:var(--amber-bg);color:var(--amber)}
+.status-done{background:var(--green-bg);color:var(--green)}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 9px;border-radius:9px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);cursor:pointer;transition:all .15s}
+.chip:hover{border-color:var(--border2);color:var(--text)}
+.chip.active{background:var(--accent-glow);border-color:var(--accent);color:var(--accent2)}
+
+/* ── Kanban Board ── */
+.board-wrap{display:flex;gap:13px;align-items:flex-start;overflow-x:auto;padding-bottom:8px;min-height:calc(100vh - 160px)}
+.board-col{width:265px;flex-shrink:0;background:var(--bg2);border-radius:var(--radius-lg);border:1px solid var(--border)}
+.col-header{padding:11px 13px;display:flex;align-items:center;gap:7px;border-bottom:1px solid var(--border)}
+.col-dot{width:8px;height:8px;border-radius:50%}
+.col-title{font-size:12px;font-weight:600;flex:1}
+.col-count{font-size:10px;color:var(--text3);background:var(--bg4);padding:1px 6px;border-radius:9px}
+.col-body{padding:8px;display:flex;flex-direction:column;gap:7px;min-height:80px}
+.issue-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:11px;cursor:pointer;transition:all .15s;position:relative}
+.issue-card:hover{border-color:var(--border2);background:var(--bg4);transform:translateY(-1px)}
+.issue-card.drag-target{border-color:var(--accent);background:var(--accent-glow)}
+.issue-id{font-size:10px;font-family:var(--mono);color:var(--text3);margin-bottom:4px}
+.issue-title{font-size:12px;font-weight:500;line-height:1.4;margin-bottom:7px}
+.issue-meta{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.issue-avatar{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;margin-left:auto;flex-shrink:0}
+.progress-bar{height:3px;background:var(--bg4);border-radius:2px;margin-top:7px}
+.progress-fill{height:100%;background:var(--accent);border-radius:2px}
+.add-card-btn{width:100%;padding:7px;border:1px dashed var(--border);border-radius:var(--radius);color:var(--text3);font-size:11px;cursor:pointer;background:none;text-align:center;transition:all .15s;font-family:var(--font);margin-top:2px}
+.add-card-btn:hover{border-color:var(--accent);color:var(--accent2);background:var(--accent-glow)}
+
+/* ── Cards & Stats ── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 18px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px}
+.stat-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
+.stat-value{font-size:24px;font-weight:600;letter-spacing:-.5px}
+.stat-change{font-size:10px;margin-top:3px}
+.stat-change.up{color:var(--green)}
+.stat-change.down{color:var(--red)}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.chart-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px}
+.chart-title{font-size:12px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:7px}
+.section-title{font-size:11px;font-weight:600;color:var(--text2);margin-bottom:10px;display:flex;align-items:center;gap:7px}
+
+/* ── Board Gallery ── */
+.board-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.board-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;cursor:pointer;transition:all .15s;position:relative;overflow:hidden}
+.board-card:hover{border-color:var(--border2);transform:translateY(-2px)}
+.board-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--radius-lg) var(--radius-lg) 0 0}
+.board-card.scrum::before{background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.board-card.kanban::before{background:linear-gradient(90deg,var(--teal),var(--green))}
+.board-card.team::before{background:linear-gradient(90deg,var(--purple),var(--pink))}
+.board-card-type{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.board-card-type.scrum{color:var(--accent2)}
+.board-card-type.kanban{color:var(--teal)}
+.board-card-type.team{color:var(--purple)}
+.board-card-name{font-size:15px;font-weight:600;margin-bottom:4px}
+.board-card-proj{font-size:11px;color:var(--text3);margin-bottom:12px}
+.board-card-meta{display:flex;gap:12px;font-size:11px;color:var(--text2)}
+.board-card-actions{display:flex;gap:6px;margin-top:14px}
+.board-members{display:flex;margin-top:10px}
+.board-member-avatar{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;border:1px solid var(--bg2);margin-left:-6px}
+.board-member-avatar:first-child{margin-left:0}
+
+/* ── Sprint Cards ── */
+.sprint-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;margin-bottom:12px}
+.sprint-card-header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.sprint-name{font-size:14px;font-weight:600}
+.sprint-dates{font-size:11px;color:var(--text2)}
+.sprint-progress-bar{flex:1;height:5px;background:var(--bg4);border-radius:3px}
+.sprint-progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:3px;transition:width .5s}
+.sprint-issues-list{display:flex;flex-direction:column;gap:5px}
+.sprint-issue-row{display:flex;align-items:center;gap:10px;padding:8px 11px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;transition:all .15s}
+.sprint-issue-row:hover{border-color:var(--border2)}
+.sprint-issue-row.drag-over-row{border-color:var(--accent);background:var(--accent-glow)}
+.sprint-meta-row{display:flex;gap:20px;font-size:11px;color:var(--text2);padding:8px 0;border-top:1px solid var(--border);margin-top:10px}
+
+/* ── Team Board ── */
+.team-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+.team-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center}
+.team-avatar{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
+.workload-bar{width:100%;height:4px;background:var(--bg4);border-radius:2px}
+.workload-fill{height:100%;border-radius:2px}
+
+/* ── Modals ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);z-index:100;display:none;align-items:center;justify-content:center}
+.overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-lg);max-height:90vh;overflow-y:auto}
+.modal-header{padding:16px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.modal-title-text{font-size:15px;font-weight:600;flex:1}
+.modal-body{display:flex}
+.modal-main{flex:1;padding:18px;border-right:1px solid var(--border)}
+.modal-side{width:210px;padding:14px;flex-shrink:0}
+.detail-title{font-size:16px;font-weight:600;margin:10px 0 7px;line-height:1.3}
+.detail-desc{font-size:12px;color:var(--text2);line-height:1.6}
+.field-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px}
+.field-label{color:var(--text3);width:72px;flex-shrink:0}
+.comment-box{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:10px;margin-top:14px}
+.comment-input{background:none;border:none;outline:none;color:var(--text);font-family:var(--font);font-size:12px;width:100%;resize:none;line-height:1.5}
+.activity-item{display:flex;gap:9px;font-size:11px;color:var(--text2);margin-top:10px;line-height:1.4}
+.activity-dot{width:7px;height:7px;border-radius:50%;background:var(--border2);margin-top:3px;flex-shrink:0}
+
+/* ── Create / Config Modals ── */
+.form-modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:22px}
+.form-title{font-size:15px;font-weight:600;margin-bottom:16px}
+.form-group{margin-bottom:12px}
+.form-label{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:5px;display:block}
+.form-input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:8px 11px;color:var(--text);font-family:var(--font);font-size:12px;outline:none;transition:border-color .15s}
+.form-input:focus{border-color:var(--accent)}
+.form-select{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:7px 11px;color:var(--text);font-family:var(--font);font-size:12px;outline:none;cursor:pointer}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.type-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:4px}
+.type-opt{border:1px solid var(--border);border-radius:var(--radius);padding:10px;text-align:center;cursor:pointer;transition:all .15s}
+.type-opt:hover{border-color:var(--border2)}
+.type-opt.selected{border-color:var(--accent);background:var(--accent-glow)}
+.type-opt-icon{font-size:20px;margin-bottom:4px}
+.type-opt-label{font-size:11px;font-weight:600;color:var(--text2)}
+.type-opt.selected .type-opt-label{color:var(--accent2)}
+.col-config-list{display:flex;flex-direction:column;gap:6px}
+.col-config-item{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:7px 10px}
+.col-config-input{background:none;border:none;outline:none;color:var(--text);font-family:var(--font);font-size:12px;flex:1}
+.col-color-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;cursor:pointer}
+.member-checkbox{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:var(--radius);cursor:pointer;transition:all .15s}
+.member-checkbox:hover{background:var(--bg4)}
+.member-checkbox input{accent-color:var(--accent);cursor:pointer}
+.ai-strip{background:var(--accent-glow);border:1px solid rgba(99,102,241,.25);border-radius:var(--radius);padding:9px 12px;display:flex;align-items:center;gap:9px;cursor:pointer;margin-bottom:12px;transition:all .15s}
+.ai-strip:hover{background:rgba(99,102,241,.22)}
+.ai-strip-text{font-size:11px;color:var(--accent2);flex:1}
+
+/* ── AI Panel ── */
+#ai-panel{width:320px;background:var(--bg2);border-left:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.ai-header{padding:13px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:9px}
+.ai-orb{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--purple));flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px}
+.ai-title{font-size:12px;font-weight:600}
+.ai-subtitle{font-size:10px;color:var(--text3)}
+.ai-messages{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.ai-msg{border-radius:var(--radius);padding:9px 11px;font-size:12px;line-height:1.5}
+.ai-msg.assistant{background:var(--bg3);border:1px solid var(--border);color:var(--text)}
+.ai-msg.user{background:var(--accent-glow);border:1px solid rgba(99,102,241,.2);color:var(--accent2);margin-left:16px}
+.ai-msg.loading{color:var(--text3)}
+.ai-suggestion{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:7px 9px;cursor:pointer;transition:all .15s;font-size:11px;color:var(--text2);display:flex;align-items:center;gap:5px}
+.ai-suggestion:hover{border-color:var(--accent);color:var(--accent2);background:var(--accent-glow)}
+.ai-input-area{padding:10px;border-top:1px solid var(--border)}
+.ai-input-wrap{display:flex;gap:7px;align-items:flex-end}
+.ai-input{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:7px 10px;color:var(--text);font-family:var(--font);font-size:12px;resize:none;outline:none;max-height:70px;line-height:1.4}
+.ai-input:focus{border-color:var(--accent)}
+.ai-send{width:30px;height:30px;background:var(--accent);border:none;border-radius:var(--radius);cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;flex-shrink:0}
+.ai-send:hover{background:#5558e8}
+.insight-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:9px 11px;margin-bottom:6px}
+.insight-type{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+.insight-text{font-size:11px;color:var(--text2);line-height:1.4}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.typing-dot{display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--text3);margin:0 2px;animation:blink 1.2s infinite}
+.typing-dot:nth-child(2){animation-delay:.2s}
+.typing-dot:nth-child(3){animation-delay:.4s}
+
+/* ── Backlog ── */
+.backlog-item{display:flex;align-items:center;gap:10px;padding:9px 13px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:5px;cursor:pointer;transition:all .15s}
+.backlog-item:hover{border-color:var(--border2)}
+.backlog-item.selected{border-color:var(--accent);background:var(--accent-glow)}
+.backlog-item.drag-over{border-color:var(--green);background:var(--green-bg)}
+
+/* ── Reports ── */
+.report-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+/* ── Notifications ── */
+#notif{position:fixed;top:14px;right:14px;z-index:999;display:flex;flex-direction:column;gap:7px}
+.notif-item{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);padding:9px 13px;font-size:11px;color:var(--text);display:flex;align-items:center;gap:9px;animation:slideIn .3s ease;max-width:270px;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+@keyframes slideIn{from{transform:translateX(20px);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes fadeOut{to{opacity:0;transform:translateX(20px)}}
+
+/* ── Drag ghost ── */
+.drag-placeholder{border:2px dashed var(--accent);border-radius:var(--radius);height:60px;background:var(--accent-glow);margin-bottom:7px}
+
+/* ── Tooltip ── */
+.tooltip{position:relative}
+.tooltip:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);background:var(--bg4);color:var(--text);font-size:10px;padding:3px 7px;border-radius:4px;white-space:nowrap;z-index:50;border:1px solid var(--border);pointer-events:none}
+
+/* ── Settings Panel ── */
+.settings-section{margin-bottom:20px}
+.settings-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px}
+.workflow-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.workflow-arrow{color:var(--text3);font-size:12px}
+.color-swatch{width:16px;height:16px;border-radius:4px;cursor:pointer;flex-shrink:0}
+
+/* ── Empty states ── */
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center;color:var(--text3)}
+.empty-icon{font-size:40px;margin-bottom:12px;opacity:.5}
+.empty-title{font-size:14px;font-weight:600;color:var(--text2);margin-bottom:6px}
+.empty-desc{font-size:12px;line-height:1.5;max-width:300px}
+
+/* ── Tabs ── */
+.tab-bar{display:flex;gap:2px;padding:0 18px;border-bottom:1px solid var(--border);flex-shrink:0}
+.tab{padding:9px 13px;font-size:12px;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s}
+.tab.active{color:var(--accent2);border-bottom-color:var(--accent)}
+.tab:hover{color:var(--text)}
+
+/* ── Filter bar ── */
+.filter-bar{display:flex;gap:7px;margin-bottom:13px;align-items:center;flex-wrap:wrap}
+
+/* ── Board Settings ── */
+.board-settings-modal{width:560px}
+.settings-tab-bar{display:flex;gap:1px;background:var(--bg4);border-radius:var(--radius);padding:3px;margin-bottom:16px}
+.settings-tab{flex:1;padding:6px 10px;text-align:center;font-size:12px;color:var(--text3);cursor:pointer;border-radius:6px;transition:all .15s}
+.settings-tab.active{background:var(--bg3);color:var(--text);font-weight:500}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ SIDEBAR ═══════════════════════════════ -->
+<aside id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">Ft</div>
+    <span class="logo-name">FlowTrack</span>
+    <span class="logo-badge">AI</span>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Workspace</div>
+    <div class="nav-item" onclick="showPage('boards-home')"><span class="nav-icon">⬛</span> All Boards</div>
+    <div class="nav-item" onclick="showPage('dashboard')"><span class="nav-icon">📊</span> Dashboard</div>
+    <div class="nav-item" onclick="showPage('reports')"><span class="nav-icon">📈</span> Reports</div>
+    <div class="nav-item" onclick="showPage('team-page')"><span class="nav-icon">👥</span> Team</div>
+    <div class="nav-item"><span class="nav-icon">🔔</span> Notifications <span class="nav-badge">5</span></div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Projects</div>
+    <div id="sidebar-projects"></div>
+    <div class="nav-item" style="color:var(--text3)" onclick="showNotif('Project creation coming soon','amber')"><span class="nav-icon">+</span> New Project</div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">My Boards</div>
+    <div id="sidebar-boards"></div>
+  </div>
+
+  <div class="sidebar-bottom">
+    <div class="user-card">
+      <div class="avatar" style="background:#6366f1;color:#fff">AR</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:12px;font-weight:600">Alex Rivera</div>
+        <div style="font-size:10px;color:var(--text3)">Engineering Lead</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- ═══════════════════════════════ MAIN ═══════════════════════════════ -->
+<main id="main">
+  <div class="topbar" id="topbar">
+    <div>
+      <div class="topbar-title" id="page-title">All Boards</div>
+      <div class="topbar-subtitle" id="page-sub">FlowTrack Workspace</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="search-bar">
+      <span style="color:var(--text3);font-size:11px">🔍</span>
+      <input type="text" placeholder="Search..." oninput="globalSearch(this.value)">
+    </div>
+    <div id="topbar-actions"></div>
+  </div>
+
+  <div class="tab-bar" id="tab-bar" style="display:none">
+    <div class="tab active" id="tab-board" onclick="switchBoardTab('board')">Board</div>
+    <div class="tab" id="tab-backlog" onclick="switchBoardTab('backlog')">Backlog</div>
+    <div class="tab" id="tab-sprints" onclick="switchBoardTab('sprints')">Sprints</div>
+    <div class="tab" id="tab-settings" onclick="switchBoardTab('settings')">Settings</div>
+  </div>
+
+  <div id="content">
+
+    <!-- ── All Boards Home ── -->
+    <div id="page-boards-home" class="page active">
+      <div class="filter-bar">
+        <span class="chip active" onclick="filterBoards('all',this)">All Boards</span>
+        <span class="chip" onclick="filterBoards('scrum',this)">Scrum</span>
+        <span class="chip" onclick="filterBoards('kanban',this)">Kanban</span>
+        <span class="chip" onclick="filterBoards('team',this)">Team Boards</span>
+        <div class="spacer"></div>
+      </div>
+      <div class="board-gallery" id="board-gallery"></div>
+    </div>
+
+    <!-- ── Active Board View ── -->
+    <div id="page-board-view" class="page">
+      <div id="board-tab-content">
+        <!-- Board tab -->
+        <div id="subtab-board">
+          <div class="filter-bar">
+            <span class="chip active">All</span>
+            <span class="chip">🐛 Bugs</span>
+            <span class="chip">⚡ High</span>
+            <span class="chip">👤 Mine</span>
+          </div>
+          <div class="board-wrap" id="kanban-board"></div>
+        </div>
+        <!-- Backlog tab -->
+        <div id="subtab-backlog" style="display:none">
+          <div id="backlog-content"></div>
+        </div>
+        <!-- Sprints tab -->
+        <div id="subtab-sprints" style="display:none">
+          <div id="sprints-content"></div>
+        </div>
+        <!-- Settings tab -->
+        <div id="subtab-settings" style="display:none">
+          <div id="settings-content"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Dashboard ── -->
+    <div id="page-dashboard" class="page">
+      <div class="stats-grid" id="stats-grid"></div>
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:13px;margin-bottom:13px">
+        <div class="chart-card"><div class="chart-title">📉 Sprint Burndown</div><canvas id="burndown-chart" height="170"></canvas></div>
+        <div class="chart-card"><div class="chart-title">🍩 Issue Types</div><canvas id="donut-chart" height="170"></canvas></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
+        <div class="chart-card"><div class="chart-title">⚡ Velocity</div><canvas id="velocity-chart" height="150"></canvas></div>
+        <div class="chart-card"><div class="chart-title">🏆 Team Load</div><div id="contributors-list"></div></div>
+      </div>
+    </div>
+
+    <!-- ── Reports ── -->
+    <div id="page-reports" class="page">
+      <div class="report-grid" id="reports-content"></div>
+    </div>
+
+    <!-- ── Team ── -->
+    <div id="page-team-page" class="page">
+      <div class="filter-bar">
+        <span class="chip active">All Members</span>
+        <span class="chip">Overloaded</span>
+        <span class="chip">Available</span>
+      </div>
+      <div class="team-grid" id="team-grid"></div>
+    </div>
+
+  </div><!-- /content -->
+</main>
+
+<!-- ═══════════════════════════════ AI PANEL ═══════════════════════════════ -->
+<aside id="ai-panel">
+  <div class="ai-header">
+    <div class="ai-orb">✦</div>
+    <div><div class="ai-title">FlowTrack AI</div><div class="ai-subtitle">Intelligent PM assistant</div></div>
+    <button class="btn ghost" style="padding:3px 7px;font-size:10px;margin-left:auto">⚙</button>
+  </div>
+  <div class="ai-messages" id="ai-messages">
+    <div class="ai-msg assistant">👋 Hi Alex! Sprint 7 is <b>63% done</b> — 4 days left. You have <b>3 blockers</b> needing attention.</div>
+    <div class="insight-card"><div class="insight-type" style="color:var(--red)">🚨 Risk</div><div class="insight-text">AUTH-142 is blocking 2 downstream tasks. Est. delay: +2 days.</div></div>
+    <div class="insight-card"><div class="insight-type" style="color:var(--amber)">💡 Suggestion</div><div class="insight-text">Sarah has capacity. Reassign FT-089 from Marcus to improve odds.</div></div>
+    <div class="insight-card"><div class="insight-type" style="color:var(--teal)">📋 Board Insight</div><div class="insight-text">3 boards are idle this week. Consider archiving "Legacy API Kanban".</div></div>
+    <div style="margin-top:4px">
+      <div class="sidebar-label" style="margin-bottom:7px">QUICK QUERIES</div>
+      <div class="ai-suggestion" onclick="askAI('Show all high-priority bugs in sprint 7')">🔍 High-priority bugs in Sprint 7</div>
+      <div class="ai-suggestion" onclick="askAI('Which board has the most overdue tasks?')">📋 Board with most overdue tasks</div>
+      <div class="ai-suggestion" onclick="askAI('Summarize sprint progress')">📊 Sprint summary</div>
+      <div class="ai-suggestion" onclick="askAI('Who has the most capacity right now?')">👤 Team capacity check</div>
+      <div class="ai-suggestion" onclick="askAI('Predict sprint completion date')">🔮 Predict completion</div>
+      <div class="ai-suggestion" onclick="askAI('Suggest optimal sprint capacity')">⚡ Optimize sprint load</div>
+    </div>
+  </div>
+  <div class="ai-input-area">
+    <div class="ai-input-wrap">
+      <textarea class="ai-input" id="ai-input" placeholder="Ask anything..." rows="2" onkeydown="handleAIKey(event)"></textarea>
+      <button class="ai-send" onclick="sendAI()">➤</button>
+    </div>
+    <div style="font-size:9px;color:var(--text3);margin-top:5px;text-align:center">Powered by Claude · ⌘↵ send</div>
+  </div>
+</aside>
+
+<!-- ═══════════════════════════════ MODALS ═══════════════════════════════ -->
+
+<!-- Issue Detail -->
+<div class="overlay" id="issue-overlay" onclick="closeOverlay('issue-overlay',event)">
+  <div class="modal" style="width:720px" onclick="e=>e.stopPropagation()">
+    <div class="modal-header">
+      <span id="md-type" class="tag task">TASK</span>
+      <span id="md-id" style="font-size:11px;font-family:var(--mono);color:var(--text3)">FT-001</span>
+      <div class="spacer"></div>
+      <button class="btn ghost" style="padding:3px 8px" onclick="closeOverlay('issue-overlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-main">
+        <h2 class="detail-title" id="md-title">Title</h2>
+        <p class="detail-desc" id="md-desc">Description</p>
+        <div style="margin-top:14px"><div class="section-title">💬 Comments</div><div id="md-comments"></div>
+          <div class="comment-box">
+            <textarea class="comment-input" placeholder="Add a comment..." rows="3"></textarea>
+            <div style="display:flex;justify-content:flex-end;margin-top:7px"><button class="btn primary" style="font-size:11px;padding:5px 12px">Save</button></div>
+          </div>
+        </div>
+        <div style="margin-top:14px"><div class="section-title">📜 Activity</div><div id="md-activity"></div></div>
+      </div>
+      <div class="modal-side">
+        <div class="section-title">Details</div>
+        <div id="md-details"></div>
+        <div style="margin-top:14px"><div class="section-title">🔗 Linked Issues</div><div id="md-links"></div></div>
+        <div style="margin-top:14px"><div class="section-title">📋 Sprint</div><div id="md-sprint"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create Board -->
+<div class="overlay" id="create-board-overlay" onclick="closeOverlay('create-board-overlay',event)">
+  <div class="form-modal" style="width:500px" onclick="e=>e.stopPropagation()">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div class="form-title">Create Board</div>
+      <button class="btn ghost" style="padding:3px 8px" onclick="closeOverlay('create-board-overlay')">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Board Type</label>
+      <div class="type-grid" id="board-type-grid">
+        <div class="type-opt selected" data-type="scrum" onclick="selectBoardType(this,'scrum')">
+          <div class="type-opt-icon">🔁</div>
+          <div class="type-opt-label">Scrum</div>
+          <div style="font-size:9px;color:var(--text3);margin-top:3px">Sprints & velocity</div>
+        </div>
+        <div class="type-opt" data-type="kanban" onclick="selectBoardType(this,'kanban')">
+          <div class="type-opt-icon">⬛</div>
+          <div class="type-opt-label">Kanban</div>
+          <div style="font-size:9px;color:var(--text3);margin-top:3px">Continuous flow</div>
+        </div>
+        <div class="type-opt" data-type="team" onclick="selectBoardType(this,'team')">
+          <div class="type-opt-icon">👥</div>
+          <div class="type-opt-label">Team Board</div>
+          <div style="font-size:9px;color:var(--text3);margin-top:3px">Member-specific</div>
+        </div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Board Name</label>
+        <input class="form-input" id="nb-name" placeholder="e.g. Frontend Sprint Board">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Project</label>
+        <select class="form-select" id="nb-project">
+          <option>FlowTrack App</option><option>API Gateway v2</option><option>Mobile SDK</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group" id="nb-sprint-settings">
+      <label class="form-label">Sprint Duration</label>
+      <select class="form-select" id="nb-sprint-dur">
+        <option>1 week</option><option selected>2 weeks</option><option>3 weeks</option><option>4 weeks</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Columns</label>
+      <div class="col-config-list" id="col-config-list">
+        <div class="col-config-item"><div class="col-color-dot" style="background:#5c5e72"></div><input class="col-config-input" value="To Do"><button class="btn ghost" style="padding:2px 6px;font-size:10px" onclick="removeColConfig(this)">✕</button></div>
+        <div class="col-config-item"><div class="col-color-dot" style="background:#3b82f6"></div><input class="col-config-input" value="In Progress"><button class="btn ghost" style="padding:2px 6px;font-size:10px" onclick="removeColConfig(this)">✕</button></div>
+        <div class="col-config-item"><div class="col-color-dot" style="background:#f59e0b"></div><input class="col-config-input" value="In Review"><button class="btn ghost" style="padding:2px 6px;font-size:10px" onclick="removeColConfig(this)">✕</button></div>
+        <div class="col-config-item"><div class="col-color-dot" style="background:#22c55e"></div><input class="col-config-input" value="Done"><button class="btn ghost" style="padding:2px 6px;font-size:10px" onclick="removeColConfig(this)">✕</button></div>
+      </div>
+      <button class="btn ghost" style="margin-top:7px;font-size:11px;width:100%;justify-content:center;border:1px dashed var(--border)" onclick="addColConfig()">+ Add Column</button>
+    </div>
+    <div class="form-group" id="nb-members-group">
+      <label class="form-label">Assign Members</label>
+      <div id="nb-members-list"></div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
+      <button class="btn" onclick="closeOverlay('create-board-overlay')">Cancel</button>
+      <button class="btn primary" onclick="createBoard()">Create Board</button>
+    </div>
+  </div>
+</div>
+
+<!-- Create Sprint -->
+<div class="overlay" id="create-sprint-overlay" onclick="closeOverlay('create-sprint-overlay',event)">
+  <div class="form-modal" style="width:440px" onclick="e=>e.stopPropagation()">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div class="form-title">Create Sprint</div>
+      <button class="btn ghost" style="padding:3px 8px" onclick="closeOverlay('create-sprint-overlay')">✕</button>
+    </div>
+    <div class="ai-strip" onclick="aiSuggestSprint()">
+      <div class="ai-orb" style="width:18px;height:18px;font-size:8px">✦</div>
+      <div class="ai-strip-text"><b>AI Suggest</b> — Auto-fill sprint goals from backlog velocity</div>
+      <span style="color:var(--accent2);font-size:10px">Try →</span>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Sprint Name</label>
+        <input class="form-input" id="ns-name" placeholder="e.g. Sprint 8">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Goal (optional)</label>
+        <input class="form-input" id="ns-goal" placeholder="Sprint goal">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Start Date</label>
+        <input class="form-input" type="date" id="ns-start" value="2026-03-25">
+      </div>
+      <div class="form-group">
+        <label class="form-label">End Date</label>
+        <input class="form-input" type="date" id="ns-end" value="2026-04-07">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Capacity (story points)</label>
+      <input class="form-input" type="number" id="ns-capacity" value="45" min="1">
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
+      <button class="btn" onclick="closeOverlay('create-sprint-overlay')">Cancel</button>
+      <button class="btn primary" onclick="createSprint()">Create Sprint</button>
+    </div>
+  </div>
+</div>
+
+<!-- Create Issue -->
+<div class="overlay" id="create-issue-overlay" onclick="closeOverlay('create-issue-overlay',event)">
+  <div class="form-modal" style="width:480px" onclick="e=>e.stopPropagation()">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div class="form-title">✦ Create Issue</div>
+      <button class="btn ghost" style="padding:3px 8px" onclick="closeOverlay('create-issue-overlay')">✕</button>
+    </div>
+    <div class="ai-strip" onclick="aiGenerateTask()">
+      <div class="ai-orb" style="width:18px;height:18px;font-size:8px">✦</div>
+      <div class="ai-strip-text"><b>AI Generate</b> — Paste notes or describe in natural language</div>
+      <span style="color:var(--accent2);font-size:10px">Try →</span>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Title</label>
+      <input class="form-input" id="ni-title" placeholder="Brief description of the issue">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Type</label>
+        <select class="form-select" id="ni-type"><option>Story</option><option>Task</option><option>Bug</option><option>Epic</option></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Priority</label>
+        <select class="form-select" id="ni-priority"><option>High</option><option selected>Medium</option><option>Low</option></select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Assignee</label>
+        <select class="form-select" id="ni-assignee">
+          <option value="AR">Alex Rivera</option><option value="SC">Sarah Chen</option>
+          <option value="MJ">Marcus Johnson</option><option value="PS">Priya Sharma</option>
+          <option value="TP">Tom Park</option><option value="JL">Jamie Lee</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Sprint</label>
+        <select class="form-select" id="ni-sprint"></select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Story Points</label>
+      <select class="form-select" id="ni-points"><option>1</option><option>2</option><option>3</option><option selected>5</option><option>8</option><option>13</option></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <textarea class="form-input" rows="3" id="ni-desc" placeholder="Acceptance criteria, context..."></textarea>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
+      <button class="btn" onclick="closeOverlay('create-issue-overlay')">Cancel</button>
+      <button class="btn primary" onclick="createIssue()">Create Issue</button>
+    </div>
+  </div>
+</div>
+
+<!-- Move to Sprint -->
+<div class="overlay" id="move-sprint-overlay" onclick="closeOverlay('move-sprint-overlay',event)">
+  <div class="form-modal" style="width:380px" onclick="e=>e.stopPropagation()">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <div class="form-title">Move to Sprint</div>
+      <button class="btn ghost" style="padding:3px 8px" onclick="closeOverlay('move-sprint-overlay')">✕</button>
+    </div>
+    <div id="move-sprint-issue-info" style="margin-bottom:12px;padding:10px;background:var(--bg3);border-radius:var(--radius);font-size:12px;color:var(--text2)"></div>
+    <div class="form-group">
+      <label class="form-label">Select Sprint</label>
+      <div id="move-sprint-list" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
+      <button class="btn" onclick="closeOverlay('move-sprint-overlay')">Cancel</button>
+      <button class="btn primary" onclick="confirmMoveToSprint()">Move Issue</button>
+    </div>
+  </div>
+</div>
+
+<!-- Notifications -->
+<div id="notif"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// DATA MODELS
+// ══════════════════════════════════════════════════════════
+const AVATARS = { AR:'#6366f1',SC:'#22c55e',MJ:'#f59e0b',PS:'#a855f7',TP:'#ef4444',JL:'#14b8a6' };
+const TEAM_COLORS = {...AVATARS};
+
+const TEAM = [
+  {id:'AR',name:'Alex Rivera',role:'Engineering Lead',tasks:5,capacity:80},
+  {id:'SC',name:'Sarah Chen',role:'Senior Engineer',tasks:4,capacity:65},
+  {id:'MJ',name:'Marcus Johnson',role:'Full Stack Dev',tasks:7,capacity:95},
+  {id:'PS',name:'Priya Sharma',role:'Frontend Eng',tasks:3,capacity:45},
+  {id:'TP',name:'Tom Park',role:'DevOps Engineer',tasks:2,capacity:35},
+  {id:'JL',name:'Jamie Lee',role:'QA Engineer',tasks:6,capacity:75},
+];
+
+const PROJECTS = [
+  {id:'p1',name:'FlowTrack App',color:'#6366f1'},
+  {id:'p2',name:'API Gateway v2',color:'#22c55e'},
+  {id:'p3',name:'Mobile SDK',color:'#f59e0b'},
+];
+
+let boardIdCounter = 4;
+let sprintIdCounter = 8;
+let issueIdCounter = 94;
+let selectedMoveIssueId = null;
+let activeBoardId = null;
+let activeBoardType = 'scrum';
+let selectedBoardTypeNew = 'scrum';
+let dragId = null;
+
+const BOARDS = [
+  {id:'b1',name:'FlowTrack Sprint Board',type:'scrum',project:'p1',projectName:'FlowTrack App',members:['AR','SC','MJ','PS'],sprintDuration:'2 weeks',columns:[{key:'todo',label:'To Do',color:'#5c5e72'},{key:'inprogress',label:'In Progress',color:'#3b82f6'},{key:'review',label:'In Review',color:'#f59e0b'},{key:'done',label:'Done',color:'#22c55e'}],issueCount:11,activeSprint:'s7'},
+  {id:'b2',name:'API Gateway Kanban',type:'kanban',project:'p2',projectName:'API Gateway v2',members:['MJ','TP'],sprintDuration:null,columns:[{key:'todo',label:'Backlog',color:'#5c5e72'},{key:'inprogress',label:'In Progress',color:'#3b82f6'},{key:'review',label:'Review',color:'#f59e0b'},{key:'done',label:'Done',color:'#22c55e'}],issueCount:7,activeSprint:null},
+  {id:'b3',name:'Frontend Team Board',type:'team',project:'p1',projectName:'FlowTrack App',members:['PS','SC','AR'],sprintDuration:'2 weeks',columns:[{key:'todo',label:'To Do',color:'#5c5e72'},{key:'inprogress',label:'In Progress',color:'#a855f7'},{key:'review',label:'QA',color:'#f59e0b'},{key:'done',label:'Ship It',color:'#22c55e'}],issueCount:5,activeSprint:'s7'},
+];
+
+const SPRINTS = [
+  {id:'s7',boardId:'b1',name:'Sprint 7',goal:'Auth flow + performance fixes',start:'2026-03-10',end:'2026-03-24',status:'active',capacity:47,committed:47},
+  {id:'s6',boardId:'b1',name:'Sprint 6',goal:'Dashboard redesign',start:'2026-02-24',end:'2026-03-09',status:'completed',capacity:45,committed:42},
+  {id:'s5',boardId:'b1',name:'Sprint 5',goal:'API integration layer',start:'2026-02-10',end:'2026-02-23',status:'completed',capacity:50,committed:51},
+  {id:'s8',boardId:'b3',name:'Frontend Sprint 1',goal:'Component library v2',start:'2026-03-10',end:'2026-03-24',status:'active',capacity:30,committed:28},
+];
+
+let ISSUES = [
+  {id:'FT-081',title:'OAuth2 integration for SSO login',type:'story',priority:'high',status:'todo',assignee:'SC',boardId:'b1',sprintId:'s7',points:8,desc:'Implement OAuth2 flow supporting Google and GitHub SSO.',comments:[{user:'AR',text:'Design doc shared in Notion',time:'2h ago'}],tags:[]},
+  {id:'FT-082',title:'Fix memory leak in WebSocket handler',type:'bug',priority:'high',status:'todo',assignee:'MJ',boardId:'b1',sprintId:'s7',points:5,desc:'Memory usage grows unbounded after ~2h of WebSocket connections.',comments:[],tags:['blocker']},
+  {id:'FT-083',title:'Burndown chart component',type:'task',priority:'medium',status:'inprogress',assignee:'PS',boardId:'b1',sprintId:'s7',points:3,desc:'Build reusable Chart.js burndown component.',comments:[{user:'PS',text:'50% done, ETA tomorrow',time:'1h ago'}],tags:[]},
+  {id:'FT-084',title:'Sprint planning UI redesign',type:'story',priority:'medium',status:'inprogress',assignee:'AR',boardId:'b1',sprintId:'s7',points:5,desc:'Redesign sprint planning for better DnD UX.',comments:[],tags:[]},
+  {id:'FT-085',title:'API rate limiting middleware',type:'task',priority:'high',status:'inprogress',assignee:'MJ',boardId:'b1',sprintId:'s7',points:3,desc:'Redis-backed rate limiting with per-user quotas.',comments:[],tags:[]},
+  {id:'FT-086',title:'User notification system',type:'story',priority:'medium',status:'review',assignee:'SC',boardId:'b1',sprintId:'s7',points:8,desc:'Real-time push notifications via WebSocket.',comments:[{user:'AR',text:'Code review in progress',time:'30m ago'}],tags:[]},
+  {id:'FT-087',title:'Database query optimizer',type:'task',priority:'low',status:'review',assignee:'TP',boardId:'b1',sprintId:'s7',points:2,desc:'Profile and optimize slow production queries.',comments:[],tags:[]},
+  {id:'FT-088',title:'Issue linking (blocks/depends)',type:'story',priority:'medium',status:'done',assignee:'PS',boardId:'b1',sprintId:'s7',points:5,desc:'Link issues with blocker/dependency relationships.',comments:[],tags:[]},
+  {id:'FT-089',title:'Export board as PDF report',type:'task',priority:'low',status:'done',assignee:'SC',boardId:'b1',sprintId:'s7',points:2,desc:'One-click PDF export of sprint board state.',comments:[],tags:[]},
+  {id:'FT-090',title:'AI task auto-prioritization',type:'epic',priority:'high',status:'done',assignee:'AR',boardId:'b1',sprintId:'s7',points:13,desc:'ML-powered priority suggestions based on velocity.',comments:[{user:'AR',text:'Shipped! Testing in staging.',time:'3h ago'}],tags:['ai']},
+  {id:'AUTH-142',title:'JWT token expiry race condition',type:'bug',priority:'high',status:'todo',assignee:'MJ',boardId:'b1',sprintId:'s7',points:5,desc:'Race condition when JWT token expires during in-flight requests.',comments:[],tags:['blocker','critical']},
+  {id:'API-021',title:'Rate limit headers not propagated',type:'bug',priority:'medium',status:'todo',assignee:'MJ',boardId:'b2',sprintId:null,points:3,desc:'X-RateLimit headers missing in upstream responses.',comments:[],tags:[]},
+  {id:'API-022',title:'Gateway timeout config per route',type:'task',priority:'high',status:'inprogress',assignee:'TP',boardId:'b2',sprintId:null,points:5,desc:'Allow per-route timeout configuration via YAML.',comments:[],tags:[]},
+  {id:'FE-001',title:'Button component dark mode',type:'task',priority:'medium',status:'todo',assignee:'PS',boardId:'b3',sprintId:'s8',points:2,desc:'Add proper dark mode variants to Button components.',comments:[],tags:[]},
+  {id:'FE-002',title:'Form validation library',type:'story',priority:'high',status:'inprogress',assignee:'SC',boardId:'b3',sprintId:'s8',points:8,desc:'Integrate react-hook-form with Zod validation.',comments:[],tags:[]},
+  {id:'BL-001',title:'Implement SSO provider abstraction',type:'story',priority:'high',status:'todo',assignee:'SC',boardId:'b1',sprintId:null,points:13,desc:'Abstract SSO provider so Google, GitHub, Okta all plug in cleanly.',comments:[],tags:[]},
+  {id:'BL-002',title:'Audit logging infrastructure',type:'epic',priority:'medium',status:'todo',assignee:'AR',boardId:'b1',sprintId:null,points:8,desc:'Full audit trail for all user actions.',comments:[],tags:[]},
+];
+
+// ══════════════════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════════════════
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const page = document.getElementById('page-'+name);
+  if (page) page.classList.add('active');
+  document.getElementById('tab-bar').style.display='none';
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  setTopbarActions(name);
+  const cfg={
+    'boards-home':{title:'All Boards',sub:'FlowTrack Workspace'},
+    'dashboard':{title:'Dashboard',sub:'FlowTrack App · Live metrics'},
+    'reports':{title:'Reports & Insights',sub:'Last 30 days'},
+    'team-page':{title:'Team Members',sub:'6 members'},
+  };
+  const c=cfg[name]||{title:name,sub:''};
+  document.getElementById('page-title').textContent=c.title;
+  document.getElementById('page-sub').textContent=c.sub;
+  if (name==='boards-home') renderBoardGallery();
+  if (name==='dashboard') setTimeout(renderDashboard,50);
+  if (name==='reports') renderReports();
+  if (name==='team-page') renderTeam();
+}
+
+function openBoard(boardId) {
+  activeBoardId = boardId;
+  const board = BOARDS.find(b=>b.id===boardId);
+  if (!board) return;
+  activeBoardType = board.type;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-board-view').classList.add('active');
+  document.getElementById('tab-bar').style.display='flex';
+  // Show/hide sprints tab
+  document.getElementById('tab-sprints').style.display = board.type==='kanban' ? 'none' : '';
+  document.getElementById('page-title').textContent = board.name;
+  document.getElementById('page-sub').textContent = board.projectName + ' · ' + (board.type==='scrum'?'Scrum':board.type==='kanban'?'Kanban':'Team Board');
+  setTopbarActions('board-view');
+  switchBoardTab('board');
+  // Update sidebar active
+  document.querySelectorAll('.board-nav-item').forEach(n=>n.classList.remove('active'));
+  const nav = document.querySelector(`[data-board-nav="${boardId}"]`);
+  if (nav) nav.classList.add('active');
+}
+
+function switchBoardTab(tab) {
+  ['board','backlog','sprints','settings'].forEach(t=>{
+    document.getElementById('tab-'+t)?.classList.remove('active');
+    const s = document.getElementById('subtab-'+t);
+    if (s) s.style.display='none';
+  });
+  document.getElementById('tab-'+tab)?.classList.add('active');
+  const sub = document.getElementById('subtab-'+tab);
+  if (sub) sub.style.display='block';
+  if (tab==='board') renderKanban(activeBoardId);
+  if (tab==='backlog') renderBacklog(activeBoardId);
+  if (tab==='sprints') renderSprints(activeBoardId);
+  if (tab==='settings') renderBoardSettings(activeBoardId);
+}
+
+function setTopbarActions(page) {
+  const el = document.getElementById('topbar-actions');
+  if (page==='boards-home') {
+    el.innerHTML=`
+      <button class="btn" onclick="openCreateBoard()">+ Create Board</button>
+      <button class="btn primary" onclick="openCreateBoard('team')">👥 Team Board</button>`;
+  } else if (page==='board-view') {
+    const board = BOARDS.find(b=>b.id===activeBoardId);
+    if (!board) return;
+    let extra = board.type!=='kanban'
+      ? `<button class="btn success" onclick="openCreateSprint()">+ Create Sprint</button>`
+      : '';
+    const activeSprint = SPRINTS.find(s=>s.boardId===activeBoardId&&s.status==='active');
+    const canStart = SPRINTS.find(s=>s.boardId===activeBoardId&&s.status==='pending');
+    el.innerHTML=`
+      ${extra}
+      <button class="btn" onclick="openCreateIssue()">+ New Issue</button>
+      ${activeSprint?`<button class="btn danger-soft" onclick="completeSprint('${activeSprint.id}')">✓ Complete Sprint</button>`:''}`;
+  } else {
+    el.innerHTML='';
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// SIDEBAR RENDER
+// ══════════════════════════════════════════════════════════
+function renderSidebar() {
+  // Projects
+  const pp = document.getElementById('sidebar-projects');
+  pp.innerHTML = PROJECTS.map(p=>`
+    <div class="nav-item" onclick="filterBoardsByProject('${p.id}')">
+      <span class="project-dot" style="background:${p.color}"></span>${p.name}
+    </div>`).join('');
+  // Boards
+  const bp = document.getElementById('sidebar-boards');
+  bp.innerHTML = BOARDS.map(b=>`
+    <div class="board-nav-item" data-board-nav="${b.id}" onclick="openBoard('${b.id}')">
+      <div class="board-type-dot" style="background:${b.type==='scrum'?'var(--accent)':b.type==='kanban'?'var(--teal)':'var(--purple)'}"></div>
+      ${b.name}
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════════════════
+// BOARD GALLERY
+// ══════════════════════════════════════════════════════════
+function renderBoardGallery(filter='all') {
+  const filtered = filter==='all' ? BOARDS : BOARDS.filter(b=>b.type===filter);
+  const el = document.getElementById('board-gallery');
+  if (!filtered.length) {
+    el.innerHTML=`<div class="empty-state"><div class="empty-icon">⬛</div><div class="empty-title">No boards yet</div><div class="empty-desc">Create your first board to start managing work.</div></div>`;
+    return;
+  }
+  el.innerHTML = filtered.map(b=>{
+    const sprint = SPRINTS.find(s=>s.id===b.activeSprint);
+    const memberAvatars = b.members.slice(0,4).map(m=>`<div class="board-member-avatar" style="background:${AVATARS[m]||'#888'};color:#fff">${m}</div>`).join('');
+    const progress = sprint ? Math.round(ISSUES.filter(i=>i.boardId===b.id&&i.sprintId===sprint.id&&i.status==='done').length / Math.max(ISSUES.filter(i=>i.boardId===b.id&&i.sprintId===sprint.id).length,1)*100) : 0;
+    return `
+    <div class="board-card ${b.type}" onclick="openBoard('${b.id}')">
+      <div class="board-card-type ${b.type}">${b.type==='scrum'?'🔁 Scrum':b.type==='kanban'?'⬛ Kanban':'👥 Team Board'}</div>
+      <div class="board-card-name">${b.name}</div>
+      <div class="board-card-proj">${b.projectName}</div>
+      <div class="board-card-meta">
+        <span>${b.issueCount} issues</span>
+        <span>${b.columns.length} columns</span>
+        ${sprint?`<span style="color:var(--green)">${progress}% done</span>`:'<span style="color:var(--text3)">No active sprint</span>'}
+      </div>
+      ${sprint?`<div style="margin-top:10px"><div style="font-size:10px;color:var(--text3);margin-bottom:4px">Sprint ${progress}%</div><div class="sprint-progress-bar"><div class="sprint-progress-fill" style="width:${progress}%"></div></div></div>`:''}
+      <div class="board-members">${memberAvatars}${b.members.length>4?`<div class="board-member-avatar" style="background:var(--bg4);color:var(--text3)">+${b.members.length-4}</div>`:''}</div>
+      <div class="board-card-actions" onclick="event.stopPropagation()">
+        <button class="btn" style="font-size:11px;padding:5px 10px" onclick="openBoard('${b.id}')">Open Board</button>
+        <button class="btn ghost" style="font-size:11px;padding:5px 10px" onclick="openBoardSettings('${b.id}')">⚙ Settings</button>
+        <button class="btn ghost" style="font-size:11px;padding:5px 10px;color:var(--red)" onclick="deleteBoard('${b.id}')">🗑</button>
+      </div>
+    </div>`;
+  }).join('') + `
+  <div style="background:var(--bg2);border:1px dashed var(--border);border-radius:var(--radius-lg);padding:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;min-height:200px" onclick="openCreateBoard()">
+    <div style="font-size:28px;opacity:.4">+</div>
+    <div style="font-size:13px;color:var(--text3)">Create New Board</div>
+  </div>`;
+}
+
+function filterBoards(type, el) {
+  document.querySelectorAll('.filter-bar .chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  renderBoardGallery(type);
+}
+function filterBoardsByProject(pid) {
+  showPage('boards-home');
+  const el = document.getElementById('board-gallery');
+  const filtered = BOARDS.filter(b=>b.project===pid);
+  renderBoardGalleryData(filtered);
+}
+function renderBoardGalleryData(filtered) {
+  // used by filterBoardsByProject; same as renderBoardGallery but with custom data
+  document.getElementById('page-boards-home').classList.add('active');
+  renderBoardGallery('all');
+}
+
+// ══════════════════════════════════════════════════════════
+// KANBAN BOARD
+// ══════════════════════════════════════════════════════════
+function renderKanban(boardId) {
+  const board = BOARDS.find(b=>b.id===boardId);
+  if (!board) return;
+  const activeSprint = board.type!=='kanban' ? SPRINTS.find(s=>s.boardId===boardId&&s.status==='active') : null;
+  const boardIssues = activeSprint
+    ? ISSUES.filter(i=>i.boardId===boardId&&i.sprintId===activeSprint.id)
+    : ISSUES.filter(i=>i.boardId===boardId);
+
+  const el = document.getElementById('kanban-board');
+  el.innerHTML = board.columns.map(col=>{
+    const colIssues = boardIssues.filter(i=>i.status===col.key);
+    return `
+    <div class="board-col">
+      <div class="col-header">
+        <div class="col-dot" style="background:${col.color}"></div>
+        <div class="col-title">${col.label}</div>
+        <div class="col-count">${colIssues.length}</div>
+        <button class="btn ghost" style="padding:2px 6px;font-size:11px;margin-left:4px" onclick="openCreateIssue()">+</button>
+      </div>
+      <div class="col-body" id="col-${col.key}"
+        ondragover="dragOver(event)"
+        ondrop="drop(event,'${col.key}')">
+        ${colIssues.map(issue=>renderIssueCard(issue)).join('')}
+        <button class="add-card-btn" onclick="openCreateIssue()">+ Add Issue</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderIssueCard(issue) {
+  const bg = AVATARS[issue.assignee]||'#888';
+  const blockerBadge = issue.tags?.includes('blocker') ? '<span class="tag bug">BLOCKER</span>' : '';
+  const aiBadge = issue.tags?.includes('ai') ? '<span style="font-size:9px;color:var(--accent2)">✦AI</span>' : '';
+  return `
+  <div class="issue-card" draggable="true" data-id="${issue.id}"
+    ondragstart="dragStart(event,'${issue.id}')"
+    onclick="openIssue('${issue.id}')">
+    <div class="issue-id">${issue.id}</div>
+    <div class="issue-title">${issue.title}</div>
+    <div class="issue-meta">
+      <span class="tag ${issue.type}">${issue.type.toUpperCase()}</span>
+      <span class="tag ${issue.priority}">${issue.priority.toUpperCase()}</span>
+      ${blockerBadge}${aiBadge}
+      <span style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-left:auto">${issue.points}p</span>
+      <div class="issue-avatar tooltip" style="background:${bg};color:#fff" data-tip="${getFullName(issue.assignee)}">${issue.assignee}</div>
+    </div>
+    ${issue.status==='inprogress'?`<div class="progress-bar"><div class="progress-fill" style="width:${Math.floor(Math.random()*50+25)}%"></div></div>`:''}
+  </div>`;
+}
+
+// ── Drag & Drop ──
+function dragStart(e, id) { dragId=id; e.dataTransfer.effectAllowed='move'; }
+function dragOver(e) { e.preventDefault(); }
+function drop(e, newStatus) {
+  e.preventDefault();
+  if (!dragId) return;
+  const issue = ISSUES.find(i=>i.id===dragId);
+  if (issue && issue.status!==newStatus) {
+    issue.status = newStatus;
+    const board = BOARDS.find(b=>b.id===activeBoardId);
+    renderKanban(activeBoardId);
+    showNotif(`${dragId} → ${board?.columns.find(c=>c.key===newStatus)?.label||newStatus}`, 'accent');
+  }
+  dragId = null;
+}
+
+// ══════════════════════════════════════════════════════════
+// BACKLOG
+// ══════════════════════════════════════════════════════════
+function renderBacklog(boardId) {
+  const backlogIssues = ISSUES.filter(i=>i.boardId===boardId&&!i.sprintId);
+  const sprintIssues = ISSUES.filter(i=>i.boardId===boardId&&i.sprintId);
+  const el = document.getElementById('backlog-content');
+  el.innerHTML = `
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+    <div style="font-size:13px;font-weight:600">Sprint Backlog</div>
+    <span class="chip">${sprintIssues.length} in sprint</span>
+    <div class="spacer"></div>
+    <button class="btn" style="font-size:11px" onclick="openCreateIssue()">+ Add to Backlog</button>
+  </div>
+  <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;margin-bottom:14px">
+    <div style="font-size:12px;font-weight:600;margin-bottom:2px">Active Sprint Issues</div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:10px">${sprintIssues.length} issues · ${sprintIssues.reduce((a,b)=>a+b.points,0)} pts</div>
+    ${sprintIssues.map(i=>renderBacklogRow(i,true)).join('') || '<div style="font-size:12px;color:var(--text3);padding:8px 0">No sprint issues</div>'}
+  </div>
+  <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px">
+    <div style="font-size:12px;font-weight:600;margin-bottom:2px">Product Backlog</div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:10px">${backlogIssues.length} issues · ${backlogIssues.reduce((a,b)=>a+b.points,0)} pts · not yet in a sprint</div>
+    ${backlogIssues.map(i=>renderBacklogRow(i,false)).join('') || '<div class="empty-state" style="padding:20px"><div class="empty-icon" style="font-size:24px">✓</div><div class="empty-title">Backlog is empty</div></div>'}
+  </div>`;
+}
+
+function renderBacklogRow(issue, inSprint) {
+  const bg = AVATARS[issue.assignee]||'#888';
+  return `
+  <div class="backlog-item" onclick="openIssue('${issue.id}')">
+    <span class="tag ${issue.type}" style="min-width:44px;justify-content:center;font-size:9px">${issue.type.toUpperCase()}</span>
+    <span style="font-family:var(--mono);font-size:10px;color:var(--text3);width:64px">${issue.id}</span>
+    <span style="flex:1;font-size:12px">${issue.title}</span>
+    <span class="tag ${issue.priority}">${issue.priority.toUpperCase()}</span>
+    <span class="status-pill status-${issue.status}" style="font-size:10px">${issue.status}</span>
+    <div class="issue-avatar" style="background:${bg};color:#fff;width:20px;height:20px;font-size:8px">${issue.assignee}</div>
+    <span style="font-family:var(--mono);font-size:10px;color:var(--text3);width:18px;text-align:right">${issue.points}p</span>
+    ${!inSprint?`<button class="btn ghost" style="padding:3px 8px;font-size:10px" onclick="event.stopPropagation();openMoveToSprint('${issue.id}')">→ Sprint</button>`:''}
+    ${inSprint?`<button class="btn ghost" style="padding:3px 8px;font-size:10px;color:var(--text3)" onclick="event.stopPropagation();removeFromSprint('${issue.id}')">✕</button>`:''}
+  </div>`;
+}
+
+function removeFromSprint(issueId) {
+  const issue = ISSUES.find(i=>i.id===issueId);
+  if (issue) { issue.sprintId=null; renderBacklog(activeBoardId); showNotif(`${issueId} moved to backlog`,'amber'); }
+}
+
+// ══════════════════════════════════════════════════════════
+// SPRINTS
+// ══════════════════════════════════════════════════════════
+function renderSprints(boardId) {
+  const boardSprints = SPRINTS.filter(s=>s.boardId===boardId);
+  const el = document.getElementById('sprints-content');
+  if (!boardSprints.length) {
+    el.innerHTML=`<div class="empty-state"><div class="empty-icon">🔁</div><div class="empty-title">No sprints yet</div><div class="empty-desc">Create your first sprint to start planning work.</div><button class="btn primary" style="margin-top:14px" onclick="openCreateSprint()">+ Create Sprint</button></div>`;
+    return;
+  }
+  el.innerHTML = boardSprints.map(sprint=>{
+    const sprintIssues = ISSUES.filter(i=>i.sprintId===sprint.id);
+    const doneCount = sprintIssues.filter(i=>i.status==='done').length;
+    const donePoints = sprintIssues.filter(i=>i.status==='done').reduce((a,b)=>a+b.points,0);
+    const totalPoints = sprintIssues.reduce((a,b)=>a+b.points,0);
+    const pct = totalPoints>0?Math.round(donePoints/totalPoints*100):0;
+    return `
+    <div class="sprint-card">
+      <div class="sprint-card-header">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="sprint-name">${sprint.name}</div>
+            <span class="status-pill status-${sprint.status==='active'?'inprogress':sprint.status==='completed'?'done':'todo'}">${sprint.status}</span>
+          </div>
+          <div class="sprint-dates">${sprint.start} → ${sprint.end} · Goal: ${sprint.goal||'No goal set'}</div>
+        </div>
+        <div style="flex:1"></div>
+        <div style="display:flex;gap:7px;align-items:center">
+          ${sprint.status==='active'?`<button class="btn danger-soft" style="font-size:11px" onclick="completeSprint('${sprint.id}')">✓ Complete</button>`:''}
+          ${sprint.status==='pending'?`<button class="btn success" style="font-size:11px" onclick="startSprint('${sprint.id}')">▶ Start</button>`:''}
+          ${sprint.status!=='active'&&sprint.status!=='completed'?`<button class="btn danger-soft" style="font-size:11px" onclick="deleteSprint('${sprint.id}')">🗑</button>`:''}
+        </div>
+      </div>
+      <div style="display:flex;gap:14px;margin-bottom:10px;font-size:11px;color:var(--text2)">
+        <span>${sprintIssues.length} issues</span>
+        <span>${totalPoints} pts committed</span>
+        <span style="color:var(--green)">${donePoints} pts done</span>
+        <span>${pct}% complete</span>
+      </div>
+      <div class="sprint-progress-bar" style="margin-bottom:12px"><div class="sprint-progress-fill" style="width:${pct}%"></div></div>
+      <div class="sprint-issues-list">
+        ${sprintIssues.slice(0,5).map(i=>renderSprintIssueRow(i)).join('')}
+        ${sprintIssues.length>5?`<div style="font-size:11px;color:var(--text3);padding:6px;text-align:center;cursor:pointer" onclick="switchBoardTab('board')">+${sprintIssues.length-5} more — view on board</div>`:''}
+      </div>
+      <div class="sprint-meta-row">
+        <span>Capacity: ${sprint.capacity} pts</span>
+        <span>Allocated: ${totalPoints} pts</span>
+        <span style="color:${totalPoints>sprint.capacity?'var(--red)':'var(--green)'}">
+          ${totalPoints>sprint.capacity?`⚠ Over by ${totalPoints-sprint.capacity} pts`:`✓ ${sprint.capacity-totalPoints} pts available`}
+        </span>
+      </div>
+    </div>`;
+  }).join('') + `
+  <div style="background:var(--bg2);border:1px dashed var(--border);border-radius:var(--radius-lg);padding:18px;text-align:center;cursor:pointer;color:var(--text3);font-size:12px" onclick="openCreateSprint()">
+    + Create New Sprint
+  </div>`;
+}
+
+function renderSprintIssueRow(i) {
+  const bg = AVATARS[i.assignee]||'#888';
+  return `
+  <div class="sprint-issue-row" onclick="openIssue('${i.id}')"
+    draggable="true" ondragstart="dragStart(event,'${i.id}')">
+    <span class="tag ${i.type}" style="font-size:9px">${i.type.toUpperCase()}</span>
+    <span style="font-family:var(--mono);font-size:10px;color:var(--text3)">${i.id}</span>
+    <span style="flex:1;font-size:12px">${i.title}</span>
+    <span class="status-pill status-${i.status}" style="font-size:9px">${i.status}</span>
+    <div class="issue-avatar" style="background:${bg};color:#fff;width:18px;height:18px;font-size:8px">${i.assignee}</div>
+    <span style="font-family:var(--mono);font-size:10px;color:var(--text3)">${i.points}p</span>
+  </div>`;
+}
+
+// ══════════════════════════════════════════════════════════
+// BOARD SETTINGS
+// ══════════════════════════════════════════════════════════
+function renderBoardSettings(boardId) {
+  const board = BOARDS.find(b=>b.id===boardId);
+  if (!board) return;
+  const el = document.getElementById('settings-content');
+  el.innerHTML = `
+  <div style="max-width:600px">
+    <div class="card" style="margin-bottom:14px">
+      <div class="chart-title">⚙ General Settings</div>
+      <div class="settings-section">
+        <div class="settings-label">Board Name</div>
+        <input class="form-input" value="${board.name}" oninput="updateBoardName(this.value)" style="max-width:400px">
+      </div>
+      <div class="settings-section">
+        <div class="settings-label">Board Type</div>
+        <div style="display:flex;gap:8px">
+          ${['scrum','kanban','team'].map(t=>`<span class="chip ${board.type===t?'active':''}" onclick="updateBoardType('${boardId}','${t}',this)">${t.charAt(0).toUpperCase()+t.slice(1)}</span>`).join('')}
+        </div>
+      </div>
+      ${board.type!=='kanban'?`<div class="settings-section"><div class="settings-label">Sprint Duration</div><select class="form-select" style="max-width:200px"><option>1 week</option><option ${board.sprintDuration==='2 weeks'?'selected':''}>2 weeks</option><option>3 weeks</option><option>4 weeks</option></select></div>`:''}
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="chart-title">📋 Workflow Columns</div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:12px">Drag to reorder. Click name to rename.</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        ${board.columns.map((c,i)=>`
+        <div class="col-config-item">
+          <span style="color:var(--text3);cursor:grab;font-size:12px">⋮⋮</span>
+          <div class="col-color-dot" style="background:${c.color}"></div>
+          <input class="col-config-input" value="${c.label}" style="flex:1;font-size:12px">
+          <span style="font-size:11px;color:var(--text3)">${ISSUES.filter(iss=>iss.boardId===boardId&&iss.status===c.key).length} issues</span>
+          <button class="btn ghost" style="padding:2px 6px;font-size:10px;color:var(--red)" onclick="removeBoardColumn('${boardId}',${i})">✕</button>
+        </div>`).join('')}
+      </div>
+      <button class="btn ghost" style="margin-top:8px;font-size:11px;width:100%;justify-content:center;border:1px dashed var(--border)" onclick="addBoardColumn('${boardId}')">+ Add Column</button>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="chart-title">👥 Board Members</div>
+      ${TEAM.map(m=>`
+      <div class="member-checkbox">
+        <input type="checkbox" ${board.members.includes(m.id)?'checked':''} onchange="toggleBoardMember('${boardId}','${m.id}',this.checked)">
+        <div class="avatar" style="width:24px;height:24px;font-size:9px;background:${AVATARS[m.id]};color:#fff">${m.id}</div>
+        <div style="flex:1">
+          <div style="font-size:12px;font-weight:500">${m.name}</div>
+          <div style="font-size:10px;color:var(--text3)">${m.role}</div>
+        </div>
+        <div class="workload-bar" style="width:80px"><div class="workload-fill" style="width:${m.capacity}%;background:${m.capacity>80?'var(--red)':m.capacity>60?'var(--amber)':'var(--green)'}"></div></div>
+      </div>`).join('')}
+    </div>
+    <div class="card">
+      <div class="chart-title" style="color:var(--red)">⚠ Danger Zone</div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div style="flex:1;font-size:12px;color:var(--text2)">Archive or delete this board. Archived boards are hidden but data is preserved.</div>
+        <button class="btn" style="font-size:11px" onclick="showNotif('Board archived','amber')">Archive</button>
+        <button class="btn danger-soft" style="font-size:11px" onclick="deleteBoard('${boardId}')">Delete Board</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function updateBoardName(val) {
+  const board = BOARDS.find(b=>b.id===activeBoardId);
+  if (board) { board.name=val; document.getElementById('page-title').textContent=val; renderSidebar(); }
+}
+function updateBoardType(bid,type,el) {
+  const board = BOARDS.find(b=>b.id===bid);
+  if (board) { board.type=type; renderBoardSettings(bid); showNotif('Board type updated','accent'); }
+}
+function removeBoardColumn(bid,idx) {
+  const board = BOARDS.find(b=>b.id===bid);
+  if (board && board.columns.length>1) { board.columns.splice(idx,1); renderBoardSettings(bid); showNotif('Column removed','amber'); }
+  else showNotif('Need at least 1 column','red');
+}
+function addBoardColumn(bid) {
+  const board = BOARDS.find(b=>b.id===bid);
+  const colors=['#888','#6366f1','#a855f7','#14b8a6','#ec4899'];
+  if (board) { board.columns.push({key:`col${Date.now()}`,label:'New Column',color:colors[board.columns.length%colors.length]}); renderBoardSettings(bid); }
+}
+function toggleBoardMember(bid,uid,checked) {
+  const board = BOARDS.find(b=>b.id===bid);
+  if (!board) return;
+  if (checked && !board.members.includes(uid)) board.members.push(uid);
+  if (!checked) board.members = board.members.filter(m=>m!==uid);
+  showNotif(`${uid} ${checked?'added to':'removed from'} board`,'accent');
+  renderSidebar();
+}
+function openBoardSettings(bid) { openBoard(bid); setTimeout(()=>switchBoardTab('settings'),50); }
+
+// ══════════════════════════════════════════════════════════
+// CREATE BOARD
+// ══════════════════════════════════════════════════════════
+function openCreateBoard(type='scrum') {
+  selectedBoardTypeNew = type;
+  document.querySelectorAll('#board-type-grid .type-opt').forEach(o=>o.classList.toggle('selected',o.dataset.type===type));
+  // Populate member checkboxes
+  document.getElementById('nb-members-list').innerHTML = TEAM.map(m=>`
+    <div class="member-checkbox">
+      <input type="checkbox" checked>
+      <div class="avatar" style="width:22px;height:22px;font-size:9px;background:${AVATARS[m.id]};color:#fff">${m.id}</div>
+      <span style="font-size:12px">${m.name}</span>
+      <span style="font-size:10px;color:var(--text3);margin-left:auto">${m.role}</span>
+    </div>`).join('');
+  document.getElementById('nb-sprint-settings').style.display = type==='kanban' ? 'none' : '';
+  document.getElementById('create-board-overlay').classList.add('open');
+}
+function selectBoardType(el,type) {
+  document.querySelectorAll('#board-type-grid .type-opt').forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected'); selectedBoardTypeNew=type;
+  document.getElementById('nb-sprint-settings').style.display = type==='kanban' ? 'none' : '';
+}
+function createBoard() {
+  const name = document.getElementById('nb-name').value.trim();
+  if (!name) { showNotif('Board name is required','red'); return; }
+  const projName = document.getElementById('nb-project').value;
+  const proj = PROJECTS.find(p=>p.name===projName)||PROJECTS[0];
+  const checkedMembers = [...document.querySelectorAll('#nb-members-list input:checked')];
+  const members = TEAM.filter((_,i)=>checkedMembers[i]?.checked).map(m=>m.id);
+  const colors=['#5c5e72','#3b82f6','#f59e0b','#22c55e'];
+  const colLabels = [...document.querySelectorAll('#col-config-list .col-config-input')].map(i=>i.value);
+  const defaultCols = ['todo','inprogress','review','done'].slice(0,colLabels.length);
+  const newBoard = {
+    id:`b${boardIdCounter++}`,
+    name,type:selectedBoardTypeNew,
+    project:proj.id,projectName:proj.name,
+    members:members.length?members:['AR'],
+    sprintDuration:document.getElementById('nb-sprint-dur').value,
+    columns:colLabels.map((l,i)=>({key:defaultCols[i]||`col${i}`,label:l,color:colors[i%colors.length]})),
+    issueCount:0,activeSprint:null,
+  };
+  BOARDS.push(newBoard);
+  closeOverlay('create-board-overlay');
+  renderSidebar();
+  renderBoardGallery();
+  showNotif(`${name} board created!`,'green');
+  document.getElementById('nb-name').value='';
+  setTimeout(()=>openBoard(newBoard.id),300);
+}
+function deleteBoard(bid) {
+  const idx = BOARDS.findIndex(b=>b.id===bid);
+  if (idx>-1) { BOARDS.splice(idx,1); renderSidebar(); showPage('boards-home'); showNotif('Board deleted','amber'); }
+}
+function addColConfig() {
+  const colors=['#5c5e72','#3b82f6','#f59e0b','#22c55e','#a855f7','#14b8a6'];
+  const list = document.getElementById('col-config-list');
+  const idx = list.children.length;
+  const div=document.createElement('div'); div.className='col-config-item';
+  div.innerHTML=`<div class="col-color-dot" style="background:${colors[idx%colors.length]}"></div><input class="col-config-input" value="New Column"><button class="btn ghost" style="padding:2px 6px;font-size:10px" onclick="removeColConfig(this)">✕</button>`;
+  list.appendChild(div);
+}
+function removeColConfig(btn) { btn.closest('.col-config-item').remove(); }
+
+// ══════════════════════════════════════════════════════════
+// CREATE SPRINT
+// ══════════════════════════════════════════════════════════
+function openCreateSprint() {
+  document.getElementById('create-sprint-overlay').classList.add('open');
+}
+function createSprint() {
+  const name = document.getElementById('ns-name').value.trim()||`Sprint ${sprintIdCounter}`;
+  const newSprint = {
+    id:`s${sprintIdCounter++}`,
+    boardId:activeBoardId,
+    name,
+    goal:document.getElementById('ns-goal').value,
+    start:document.getElementById('ns-start').value,
+    end:document.getElementById('ns-end').value,
+    status:'pending',
+    capacity:parseInt(document.getElementById('ns-capacity').value)||45,
+    committed:0,
+  };
+  SPRINTS.push(newSprint);
+  closeOverlay('create-sprint-overlay');
+  showNotif(`${name} created!`,'green');
+  renderSprints(activeBoardId);
+  setTopbarActions('board-view');
+  document.getElementById('ns-name').value='';
+  document.getElementById('ns-goal').value='';
+}
+function startSprint(sid) {
+  // End any active sprint first
+  SPRINTS.filter(s=>s.boardId===activeBoardId&&s.status==='active').forEach(s=>s.status='completed');
+  const sprint = SPRINTS.find(s=>s.id===sid);
+  if (sprint) { sprint.status='active'; const board=BOARDS.find(b=>b.id===activeBoardId); if(board)board.activeSprint=sid; }
+  renderSprints(activeBoardId); setTopbarActions('board-view');
+  showNotif(`${sprint?.name} started!`,'green');
+}
+function completeSprint(sid) {
+  const sprint = SPRINTS.find(s=>s.id===sid);
+  if (!sprint) return;
+  const undone = ISSUES.filter(i=>i.sprintId===sid&&i.status!=='done');
+  sprint.status='completed';
+  // Carry forward
+  undone.forEach(i=>{ i.sprintId=null; });
+  const board = BOARDS.find(b=>b.id===activeBoardId); if(board&&board.activeSprint===sid) board.activeSprint=null;
+  renderSprints(activeBoardId); setTopbarActions('board-view');
+  showNotif(`Sprint completed! ${undone.length} issue(s) returned to backlog.`,'green');
+}
+function deleteSprint(sid) {
+  ISSUES.filter(i=>i.sprintId===sid).forEach(i=>i.sprintId=null);
+  const idx = SPRINTS.findIndex(s=>s.id===sid);
+  if (idx>-1) SPRINTS.splice(idx,1);
+  renderSprints(activeBoardId); showNotif('Sprint deleted','amber');
+}
+function aiSuggestSprint() {
+  document.getElementById('ns-name').value=`Sprint ${sprintIdCounter}`;
+  document.getElementById('ns-goal').value='Resolve auth blockers and improve API performance';
+  document.getElementById('ns-capacity').value='42';
+  showNotif('✦ AI suggested sprint config from backlog','accent');
+}
+
+// ══════════════════════════════════════════════════════════
+// CREATE ISSUE
+// ══════════════════════════════════════════════════════════
+function openCreateIssue() {
+  // Populate sprint selector
+  const sprintSelect = document.getElementById('ni-sprint');
+  const boardSprints = SPRINTS.filter(s=>s.boardId===activeBoardId&&s.status!=='completed');
+  sprintSelect.innerHTML = `<option value="">— Backlog (no sprint) —</option>` +
+    boardSprints.map(s=>`<option value="${s.id}">${s.name}${s.status==='active'?' (Active)':''}</option>`).join('');
+  // Default to active sprint
+  const active = SPRINTS.find(s=>s.boardId===activeBoardId&&s.status==='active');
+  if (active) sprintSelect.value=active.id;
+  document.getElementById('create-issue-overlay').classList.add('open');
+}
+function createIssue() {
+  const title = document.getElementById('ni-title').value.trim();
+  if (!title) { showNotif('Title is required','red'); return; }
+  issueIdCounter++;
+  const prefix = activeBoardId==='b2'?'API':activeBoardId==='b3'?'FE':'FT';
+  const sprintId = document.getElementById('ni-sprint').value||null;
+  const newIssue = {
+    id:`${prefix}-${issueIdCounter}`,
+    title,
+    type:document.getElementById('ni-type').value.toLowerCase(),
+    priority:document.getElementById('ni-priority').value.toLowerCase(),
+    status:'todo',
+    assignee:document.getElementById('ni-assignee').value,
+    boardId:activeBoardId||'b1',
+    sprintId,
+    points:parseInt(document.getElementById('ni-points').value)||3,
+    desc:document.getElementById('ni-desc').value||'No description.',
+    comments:[],tags:[],
+  };
+  ISSUES.unshift(newIssue);
+  // Update board count
+  const board = BOARDS.find(b=>b.id===activeBoardId); if(board)board.issueCount++;
+  closeOverlay('create-issue-overlay');
+  renderKanban(activeBoardId);
+  showNotif(`${newIssue.id} created`,'green');
+  document.getElementById('ni-title').value='';
+  document.getElementById('ni-desc').value='';
+}
+function aiGenerateTask() {
+  document.getElementById('ni-title').value='Fix race condition in async token refresh handler';
+  document.getElementById('ni-type').value='Bug';
+  document.getElementById('ni-priority').value='High';
+  document.getElementById('ni-desc').value='Based on sprint notes: Token refresh fails under concurrent requests. Implement mutex pattern.\n\nAC:\n- No 401 cascades in load tests\n- Unit test for race condition';
+  showNotif('✦ AI generated from sprint context','accent');
+}
+
+// ══════════════════════════════════════════════════════════
+// MOVE TO SPRINT
+// ══════════════════════════════════════════════════════════
+function openMoveToSprint(issueId) {
+  selectedMoveIssueId = issueId;
+  const issue = ISSUES.find(i=>i.id===issueId);
+  document.getElementById('move-sprint-issue-info').textContent = `${issue?.id} — ${issue?.title}`;
+  const boardSprints = SPRINTS.filter(s=>s.boardId===issue?.boardId&&s.status!=='completed');
+  document.getElementById('move-sprint-list').innerHTML = boardSprints.map(s=>`
+    <label style="display:flex;align-items:center;gap:9px;padding:9px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer">
+      <input type="radio" name="target-sprint" value="${s.id}" ${s.status==='active'?'checked':''} style="accent-color:var(--accent)">
+      <div>
+        <div style="font-size:12px;font-weight:500">${s.name} ${s.status==='active'?'<span style="color:var(--green);font-size:10px">(Active)</span>':''}</div>
+        <div style="font-size:10px;color:var(--text3)">${s.start} → ${s.end} · Capacity: ${s.capacity} pts</div>
+      </div>
+    </label>`).join('');
+  if (!boardSprints.length) document.getElementById('move-sprint-list').innerHTML='<div style="font-size:12px;color:var(--text3)">No sprints available. Create a sprint first.</div>';
+  document.getElementById('move-sprint-overlay').classList.add('open');
+}
+function confirmMoveToSprint() {
+  const selected = document.querySelector('input[name="target-sprint"]:checked');
+  if (!selected) { showNotif('Select a sprint','red'); return; }
+  const issue = ISSUES.find(i=>i.id===selectedMoveIssueId);
+  if (issue) { issue.sprintId=selected.value; renderBacklog(activeBoardId); }
+  closeOverlay('move-sprint-overlay');
+  const sprint = SPRINTS.find(s=>s.id===selected.value);
+  showNotif(`${selectedMoveIssueId} → ${sprint?.name}`,'green');
+}
+
+// ══════════════════════════════════════════════════════════
+// ISSUE MODAL
+// ══════════════════════════════════════════════════════════
+function openIssue(id) {
+  const issue = ISSUES.find(i=>i.id===id);
+  if (!issue) return;
+  const bg = AVATARS[issue.assignee]||'#888';
+  const sprint = issue.sprintId ? SPRINTS.find(s=>s.id===issue.sprintId) : null;
+  document.getElementById('md-type').textContent=issue.type.toUpperCase();
+  document.getElementById('md-type').className=`tag ${issue.type}`;
+  document.getElementById('md-id').textContent=issue.id;
+  document.getElementById('md-title').textContent=issue.title;
+  document.getElementById('md-desc').textContent=issue.desc;
+  document.getElementById('md-details').innerHTML=`
+    <div class="field-row"><span class="field-label">Status</span><span class="status-pill status-${issue.status}">${issue.status}</span></div>
+    <div class="field-row"><span class="field-label">Priority</span><span class="tag ${issue.priority}">${issue.priority.toUpperCase()}</span></div>
+    <div class="field-row"><span class="field-label">Assignee</span><div style="display:flex;align-items:center;gap:5px"><div class="avatar" style="width:16px;height:16px;font-size:7px;background:${bg};color:#fff">${issue.assignee}</div><span style="font-size:11px">${getFullName(issue.assignee)}</span></div></div>
+    <div class="field-row"><span class="field-label">Points</span><span style="font-size:11px">${issue.points} pts</span></div>
+    <div class="field-row"><span class="field-label">Board</span><span style="font-size:11px">${BOARDS.find(b=>b.id===issue.boardId)?.name||issue.boardId}</span></div>`;
+  document.getElementById('md-sprint').innerHTML = sprint
+    ? `<div style="font-size:12px;font-weight:500">${sprint.name}</div><div style="font-size:10px;color:var(--text3)">${sprint.start} → ${sprint.end}</div>`
+    : `<div style="font-size:11px;color:var(--text3)">Not in a sprint <button class="btn ghost" style="font-size:10px;padding:2px 8px;margin-top:4px" onclick="closeOverlay('issue-overlay');openMoveToSprint('${issue.id}')">→ Move to Sprint</button></div>`;
+  document.getElementById('md-comments').innerHTML = (issue.comments||[]).map(c=>`
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <div class="avatar" style="width:22px;height:22px;font-size:8px;background:${AVATARS[c.user]||'#888'};color:#fff">${c.user}</div>
+      <div><div style="font-size:10px;color:var(--text3)">${c.time}</div><div style="font-size:12px;margin-top:2px">${c.text}</div></div>
+    </div>`).join('');
+  document.getElementById('md-activity').innerHTML=`
+    <div class="activity-item"><div class="activity-dot"></div><div><b>Alex Rivera</b> created this issue · 2 days ago</div></div>
+    <div class="activity-item"><div class="activity-dot"></div><div>Status changed to <b>${issue.status}</b> · 1 day ago</div></div>
+    <div class="activity-item"><div class="activity-dot"></div><div>🤖 AI flagged as ${issue.priority} risk · 6h ago</div></div>`;
+  document.getElementById('md-links').innerHTML=`
+    <div style="font-size:11px;color:var(--text3);margin-bottom:4px"><span style="color:var(--amber)">⚠</span> Blocked by AUTH-142</div>
+    <div style="font-size:11px;color:var(--text3)"><span style="color:var(--blue)">→</span> Related to FT-076</div>`;
+  document.getElementById('issue-overlay').classList.add('open');
+}
+
+// ══════════════════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════════════════
+function renderDashboard() {
+  document.getElementById('stats-grid').innerHTML=[
+    {label:'Open Issues',value:'23',change:'+3 from last sprint',dir:'down'},
+    {label:'Completed',value:'18',change:'+5 from last sprint',dir:'up'},
+    {label:'Velocity',value:'47 pts',change:'↑ 8% vs avg',dir:'up'},
+    {label:'Active Boards',value:`${BOARDS.length}`,change:`${BOARDS.filter(b=>b.activeSprint).length} with active sprint`,dir:'up'},
+  ].map(s=>`<div class="stat-card"><div class="stat-label">${s.label}</div><div class="stat-value">${s.value}</div><div class="stat-change ${s.dir}">${s.change}</div></div>`).join('');
+  document.getElementById('contributors-list').innerHTML=TEAM.slice(0,5).map(t=>`
+    <div style="display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--border)">
+      <div class="avatar" style="width:26px;height:26px;font-size:9px;background:${AVATARS[t.id]||'#888'};color:#fff">${t.id}</div>
+      <div style="flex:1"><div style="font-size:11px;font-weight:500">${t.name}</div><div style="font-size:9px;color:var(--text3)">${t.tasks} issues</div></div>
+      <div style="width:70px"><div class="workload-bar"><div class="workload-fill" style="width:${t.capacity}%;background:${t.capacity>80?'var(--red)':t.capacity>60?'var(--amber)':'var(--green)'}"></div></div><div style="font-size:9px;color:var(--text3);text-align:right;margin-top:2px">${t.capacity}%</div></div>
+    </div>`).join('');
+  setTimeout(()=>{renderBurndown();renderDonut();renderVelocity();},50);
+}
+function chartDefaults(){return{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8b8d9e',font:{family:'DM Sans',size:10}}}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#5c5e72',font:{size:9}}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#5c5e72',font:{size:9}}}}}}
+function renderBurndown(){const c=document.getElementById('burndown-chart');if(!c)return;if(c._ch)c._ch.destroy();c._ch=new Chart(c,{type:'line',data:{labels:['D1','D2','D3','D4','D5','D6','D7','D8','D9','D10'],datasets:[{label:'Ideal',data:[47,42,38,33,28,23,19,14,9,0],borderColor:'rgba(99,102,241,.3)',borderDash:[4,4],pointRadius:0,tension:0},{label:'Actual',data:[47,45,41,38,35,30,null,null,null,null],borderColor:'#6366f1',backgroundColor:'rgba(99,102,241,.08)',fill:true,tension:0.3,pointRadius:3,pointBackgroundColor:'#6366f1'}]},options:{...chartDefaults(),plugins:{legend:{labels:{color:'#8b8d9e',font:{family:'DM Sans',size:10}}}}}})}
+function renderDonut(){const c=document.getElementById('donut-chart');if(!c)return;if(c._ch)c._ch.destroy();c._ch=new Chart(c,{type:'doughnut',data:{labels:['Done','In Progress','Review','To Do'],datasets:[{data:[18,5,2,5],backgroundColor:['#22c55e','#3b82f6','#f59e0b','#3d3e52'],borderColor:'#13141a',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#8b8d9e',font:{family:'DM Sans',size:10},padding:10}}}}})}
+function renderVelocity(){const c=document.getElementById('velocity-chart');if(!c)return;if(c._ch)c._ch.destroy();c._ch=new Chart(c,{type:'bar',data:{labels:['Sp2','Sp3','Sp4','Sp5','Sp6','Sp7'],datasets:[{label:'Committed',data:[45,50,48,51,42,47],backgroundColor:'rgba(99,102,241,.2)',borderColor:'rgba(99,102,241,.6)',borderWidth:1,borderRadius:3},{label:'Completed',data:[38,46,44,48,42,30],backgroundColor:'rgba(34,197,94,.2)',borderColor:'rgba(34,197,94,.6)',borderWidth:1,borderRadius:3}]},options:chartDefaults()})}
+
+// ══════════════════════════════════════════════════════════
+// REPORTS
+// ══════════════════════════════════════════════════════════
+function renderReports(){
+  document.getElementById('reports-content').innerHTML=`
+  <div class="card" style="grid-column:1/-1">
+    <div class="chart-title">🤖 AI Predictive Insights</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+      <div class="insight-card"><div class="insight-type" style="color:var(--red)">🚨 Delay Risk</div><div class="insight-text">Sprint 7 will close with ~8 unfinished pts. AUTH-142 is the critical path blocker.</div></div>
+      <div class="insight-card"><div class="insight-type" style="color:var(--amber)">📊 Capacity Warning</div><div class="insight-text">Marcus is at 95% capacity. Redistribute FT-085 to reduce burnout risk.</div></div>
+      <div class="insight-card"><div class="insight-type" style="color:var(--green)">✅ Healthy Signal</div><div class="insight-text">Team velocity up 12% over last 3 sprints. Cycle time improved by 18%.</div></div>
+    </div>
+  </div>
+  <div class="chart-card"><div class="chart-title">🐛 Bug Trend</div><canvas id="bug-chart" height="200"></canvas></div>
+  <div class="chart-card"><div class="chart-title">📋 Board Activity</div><div id="board-activity-list"></div></div>`;
+  document.getElementById('board-activity-list').innerHTML=BOARDS.map(b=>{
+    const cnt=ISSUES.filter(i=>i.boardId===b.id).length;
+    const done=ISSUES.filter(i=>i.boardId===b.id&&i.status==='done').length;
+    const pct=cnt>0?Math.round(done/cnt*100):0;
+    return`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+      <div style="font-size:10px;font-weight:600;color:${b.type==='scrum'?'var(--accent2)':b.type==='kanban'?'var(--teal)':'var(--purple)'}">${b.type.toUpperCase()}</div>
+      <div style="flex:1;font-size:12px">${b.name}</div>
+      <div class="sprint-progress-bar" style="width:80px"><div class="sprint-progress-fill" style="width:${pct}%"></div></div>
+      <div style="font-size:10px;color:var(--text3);width:30px;text-align:right">${pct}%</div>
+    </div>`;}).join('');
+  setTimeout(()=>{const ctx=document.getElementById('bug-chart');if(ctx)new Chart(ctx,{type:'line',data:{labels:['Sp0','Sp1','Sp2','Sp3','Sp4','Sp5','Sp6','Sp7'],datasets:[{label:'Opened',data:[12,8,14,6,9,7,5,8],borderColor:'#ef4444',tension:.4,fill:false,pointRadius:3},{label:'Closed',data:[8,10,11,9,8,9,7,6],borderColor:'#22c55e',tension:.4,fill:false,pointRadius:3}]},options:{...chartDefaults(),plugins:{legend:{labels:{color:'#8b8d9e',font:{family:'DM Sans',size:10}}}}}})},50);
+}
+
+// ══════════════════════════════════════════════════════════
+// TEAM
+// ══════════════════════════════════════════════════════════
+function renderTeam(){
+  document.getElementById('team-grid').innerHTML=TEAM.map(t=>`
+    <div class="team-card">
+      <div class="team-avatar" style="background:${AVATARS[t.id]||'#888'};color:#fff">${t.id}</div>
+      <div style="font-size:13px;font-weight:600">${t.name}</div>
+      <div style="font-size:11px;color:var(--text3)">${t.role}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">
+        <span class="chip">${t.tasks} issues</span>
+        <span class="chip" style="${t.capacity>80?'border-color:var(--red);color:var(--red)':''}">${t.capacity}% load</span>
+      </div>
+      <div style="width:100%">
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-bottom:4px"><span>Workload</span><span>${t.capacity}%</span></div>
+        <div class="workload-bar"><div class="workload-fill" style="width:${t.capacity}%;background:${t.capacity>80?'var(--red)':t.capacity>60?'var(--amber)':'var(--green)'}"></div></div>
+      </div>
+      <div style="font-size:11px;color:var(--text3)">Boards: ${BOARDS.filter(b=>b.members.includes(t.id)).map(b=>b.name.split(' ')[0]).join(', ')||'None'}</div>
+      <div style="display:flex;gap:6px">
+        <button class="btn ghost" style="font-size:10px;padding:4px 9px">Message</button>
+        <button class="btn ghost" style="font-size:10px;padding:4px 9px" onclick="filterIssuesByMember('${t.id}')">Issues</button>
+      </div>
+    </div>`).join('');
+}
+function filterIssuesByMember(uid) {
+  showPage('boards-home');
+  showNotif(`Filtering by ${getFullName(uid)}`,'accent');
+}
+
+// ══════════════════════════════════════════════════════════
+// AI CHAT
+// ══════════════════════════════════════════════════════════
+const AI_RESPONSES = {
+  'show all high-priority bugs in sprint 7':'Found <b>3 high-priority bugs</b> in Sprint 7:<br><br>• <b>FT-082</b> — Memory leak in WebSocket handler (Marcus) · To Do<br>• <b>AUTH-142</b> — JWT token expiry race condition (Marcus) · To Do 🚨<br>• <b>FT-085</b> — API rate limiting (Marcus) · In Progress<br><br>AUTH-142 is a blocker. All 3 are assigned to Marcus (95% load). Recommend redistributing.',
+  'which board has the most overdue tasks?':'<b>Board Analysis:</b><br><br>📋 <b>FlowTrack Sprint Board</b> — 2 overdue (AUTH-142, FT-081)<br>📋 API Gateway Kanban — 0 overdue<br>📋 Frontend Team Board — 0 overdue<br><br>🤖 Suggestion: Resolve AUTH-142 immediately — it is blocking 2 other issues.',
+  'summarize sprint progress':'<b>Sprint 7 Summary — Mar 18, 2026</b><br><br>📊 Progress: 63% (30/47 pts)<br>✅ Done: 3 issues this week<br>⚠ Blockers: 2 critical<br>📅 4 days remaining<br><br>🔮 Prediction: ~8 pts will carry forward at current velocity.',
+  'who has the most capacity right now?':'<b>Team Capacity:</b><br><br>🟢 Tom Park — 65% free<br>🟢 Priya Sharma — 55% free<br>🟡 Sarah Chen — 35% free<br>🟡 Alex Rivera — 20% free<br>🔴 Marcus Johnson — 5% free (overloaded!)<br><br>Consider redistributing Marcus\'s tasks.',
+  'predict sprint completion date':'<b>🔮 Sprint 7 Forecast:</b><br><br>At 4.2 pts/day velocity with 17 pts remaining:<br>• Optimistic: Mar 22 (blockers resolved)<br>• Likely: Mar 25 (+1 day over end)<br>• Pessimistic: Mar 27 if AUTH-142 persists',
+  'suggest optimal sprint capacity':'<b>⚡ Sprint 8 Recommendations:</b><br><br>Based on last 3 sprints (avg 43 pts completed):<br>• Recommended capacity: <b>42 pts</b><br>• Current team availability: ~38 pts (Marcus overloaded)<br>• Consider onboarding Jamie for an extra 12 pts capacity<br><br>Suggested: Focus on clearing auth backlog first.'
+};
+function askAI(query) {
+  const msgs=document.getElementById('ai-messages');
+  msgs.innerHTML+=`<div class="ai-msg user">${query}</div>`;
+  const loading=document.createElement('div'); loading.className='ai-msg loading';
+  loading.innerHTML=`<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>`;
+  msgs.appendChild(loading); msgs.scrollTop=msgs.scrollHeight;
+  setTimeout(()=>{
+    loading.remove();
+    const r=AI_RESPONSES[query.toLowerCase()]||`Searched project data for "<b>${query}</b>". Found ${Math.floor(Math.random()*5+2)} relevant items. Let me know if you'd like a filtered view or report.`;
+    msgs.innerHTML+=`<div class="ai-msg assistant">${r}</div>`;
+    msgs.scrollTop=msgs.scrollHeight;
+  },700+Math.random()*500);
+}
+function sendAI(){const i=document.getElementById('ai-input');const t=i.value.trim();if(!t)return;i.value='';askAI(t);}
+function handleAIKey(e){if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();sendAI();}}
+
+// ══════════════════════════════════════════════════════════
+// UTILITIES
+// ══════════════════════════════════════════════════════════
+function closeOverlay(id, e) {
+  if (!e || e.target===document.getElementById(id)) document.getElementById(id).classList.remove('open');
+}
+function showNotif(msg, type='accent') {
+  const colors={green:'var(--green)',red:'var(--red)',accent:'var(--accent2)',amber:'var(--amber)',teal:'var(--teal)'};
+  const icons={green:'✓',red:'✗',accent:'✦',amber:'⚠',teal:'ℹ'};
+  const el=document.createElement('div'); el.className='notif-item';
+  el.innerHTML=`<span style="color:${colors[type]}">${icons[type]||'·'}</span> ${msg}`;
+  document.getElementById('notif').appendChild(el);
+  setTimeout(()=>{el.style.animation='fadeOut .3s ease forwards';setTimeout(()=>el.remove(),300);},3200);
+}
+function getFullName(id){const m=TEAM.find(t=>t.id===id);return m?m.name:id;}
+function globalSearch(q){if(q.length<2)return;const found=ISSUES.filter(i=>i.title.toLowerCase().includes(q.toLowerCase())||i.id.toLowerCase().includes(q.toLowerCase()));if(found.length)showNotif(`Found ${found.length} issue(s) matching "${q}"`);}
+
+// ══════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════
+renderSidebar();
+showPage('boards-home');
+
+// Real-time simulation
+setTimeout(()=>showNotif('Sarah Chen commented on FT-086','accent'),4000);
+setTimeout(()=>showNotif('FT-090 marked Done by Alex','green'),8000);
+setTimeout(()=>showNotif('⚠ AUTH-142 flagged as critical blocker','amber'),13000);
+setTimeout(()=>showNotif('✦ AI: Sprint 7 risk score updated to HIGH','accent'),18000);
+</script>
+</body>
+</html>
