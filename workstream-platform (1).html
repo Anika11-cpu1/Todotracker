@@ -1,0 +1,2050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WorkStream — Project Management Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f4f0;
+    --bg2: #ffffff;
+    --sidebar: #1a1a2e;
+    --sidebar2: #16213e;
+    --accent: #6c63ff;
+    --accent2: #8b83ff;
+    --text: #1c1c2e;
+    --text2: #6b6b7e;
+    --text3: #9898a8;
+    --border: #e4e3ee;
+    --border2: #d0cfdf;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 2px 12px rgba(108,99,255,0.08);
+    --shadow-lg: 0 8px 32px rgba(108,99,255,0.15);
+
+    --p-high: #ef4444;
+    --p-med: #f97316;
+    --p-low: #3b82f6;
+    --p-none: #9ca3af;
+
+    --s-todo: #6b7280;
+    --s-prog: #6c63ff;
+    --s-review: #f59e0b;
+    --s-done: #10b981;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+    font-size: 14px;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 240px;
+    min-width: 240px;
+    background: var(--sidebar);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow-y: auto;
+  }
+
+  .sidebar-header {
+    padding: 20px 16px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .org-switcher {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .org-switcher:hover { background: rgba(255,255,255,0.07); }
+
+  .org-avatar {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), #a855f7);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 600; color: white;
+    flex-shrink: 0;
+  }
+
+  .org-name { color: white; font-weight: 500; font-size: 14px; }
+  .org-plan { color: rgba(255,255,255,0.4); font-size: 11px; }
+  .org-caret { color: rgba(255,255,255,0.3); margin-left: auto; font-size: 10px; }
+
+  .sidebar-section { padding: 12px 8px 4px; }
+  .sidebar-section-label {
+    color: rgba(255,255,255,0.3);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0 8px 6px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    color: rgba(255,255,255,0.55);
+    font-size: 13.5px;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .nav-item:hover { color: rgba(255,255,255,0.9); background: rgba(255,255,255,0.06); }
+  .nav-item.active { color: white; background: rgba(108,99,255,0.25); }
+  .nav-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 4px; bottom: 4px;
+    width: 3px;
+    background: var(--accent2);
+    border-radius: 0 3px 3px 0;
+  }
+  .nav-icon { width: 16px; text-align: center; font-size: 14px; flex-shrink: 0; }
+  .nav-badge {
+    margin-left: auto;
+    background: var(--accent);
+    color: white;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 10px;
+  }
+
+  .project-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 12px 8px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .user-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .user-card:hover { background: rgba(255,255,255,0.07); }
+  .user-avatar {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #10b981, #3b82f6);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600; color: white; flex-shrink: 0;
+  }
+  .user-name { color: rgba(255,255,255,0.8); font-size: 13px; font-weight: 500; }
+  .user-status { color: rgba(255,255,255,0.35); font-size: 11px; }
+
+  /* MAIN */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* TOPBAR */
+  .topbar {
+    height: 56px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .topbar-breadcrumb {
+    display: flex; align-items: center; gap: 6px;
+    color: var(--text2); font-size: 13px;
+  }
+  .topbar-breadcrumb .current { color: var(--text); font-weight: 500; }
+  .topbar-breadcrumb .sep { color: var(--border2); }
+
+  .topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+  .btn {
+    padding: 6px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+  .btn-primary:hover { background: #5a52e8; }
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid var(--border2);
+    color: var(--text2);
+  }
+  .btn-secondary:hover { background: var(--bg); border-color: var(--accent); color: var(--accent); }
+
+  .view-tabs {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    background: var(--bg);
+    border-radius: var(--radius-sm);
+    padding: 3px;
+  }
+  .view-tab {
+    padding: 5px 12px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--text2);
+    transition: all 0.15s;
+    border: none;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .view-tab.active {
+    background: var(--bg2);
+    color: var(--accent);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .view-tab:hover:not(.active) { color: var(--text); }
+
+  /* CONTENT */
+  .content { flex: 1; overflow-y: auto; padding: 0; }
+
+  /* VIEWS */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* LIST VIEW */
+  .list-view { padding: 0; }
+
+  .list-group { margin-bottom: 0; }
+
+  .list-group-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px 6px;
+    cursor: pointer;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .list-group-header:hover { background: #eeedf0; }
+
+  .group-toggle { color: var(--text2); font-size: 10px; transition: transform 0.2s; }
+  .group-toggle.open { transform: rotate(90deg); }
+  .group-name { font-size: 12px; font-weight: 600; letter-spacing: 0.03em; }
+  .group-count {
+    background: var(--border);
+    color: var(--text2);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: 10px;
+  }
+  .group-progress { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .progress-bar {
+    width: 80px; height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill { height: 100%; border-radius: 2px; background: var(--accent); }
+  .progress-text { font-size: 11px; color: var(--text3); }
+
+  .list-header {
+    display: grid;
+    grid-template-columns: 1fr 100px 100px 120px 90px;
+    padding: 6px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+  }
+  .list-header-cell {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .task-row {
+    display: grid;
+    grid-template-columns: 1fr 100px 100px 120px 90px;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+    cursor: pointer;
+    transition: background 0.1s;
+    align-items: center;
+  }
+  .task-row:hover { background: #faf9ff; }
+  .task-row.completed .task-title { text-decoration: line-through; color: var(--text3); }
+
+  .task-title-cell { display: flex; align-items: center; gap: 10px; }
+  .task-checkbox {
+    width: 16px; height: 16px;
+    border-radius: 4px;
+    border: 1.5px solid var(--border2);
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+    background: white;
+  }
+  .task-checkbox:hover { border-color: var(--accent); }
+  .task-checkbox.checked {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+    font-size: 10px;
+  }
+  .task-title { font-size: 13.5px; font-weight: 400; }
+  .task-subtask-count { font-size: 11px; color: var(--text3); margin-left: 6px; }
+
+  .priority-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .priority-badge.high { background: #fef2f2; color: var(--p-high); }
+  .priority-badge.medium { background: #fff7ed; color: var(--p-med); }
+  .priority-badge.low { background: #eff6ff; color: var(--p-low); }
+  .priority-badge.none { background: var(--bg); color: var(--p-none); }
+
+  .status-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .status-badge .dot { width: 6px; height: 6px; border-radius: 50%; }
+  .status-badge.todo { background: #f3f4f6; color: var(--s-todo); }
+  .status-badge.todo .dot { background: var(--s-todo); }
+  .status-badge.in-progress { background: #f0effe; color: var(--s-prog); }
+  .status-badge.in-progress .dot { background: var(--s-prog); }
+  .status-badge.in-review { background: #fffbeb; color: var(--s-review); }
+  .status-badge.in-review .dot { background: var(--s-review); }
+  .status-badge.done { background: #ecfdf5; color: var(--s-done); }
+  .status-badge.done .dot { background: var(--s-done); }
+
+  .assignee-cell { display: flex; align-items: center; gap: 6px; }
+  .mini-avatar {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px;
+    font-weight: 600;
+    color: white;
+    flex-shrink: 0;
+  }
+  .assignee-name { font-size: 12px; color: var(--text2); }
+
+  .due-date { font-size: 12px; color: var(--text2); }
+  .due-date.overdue { color: var(--p-high); font-weight: 500; }
+
+  /* BOARD VIEW */
+  .board-view {
+    display: flex;
+    gap: 14px;
+    padding: 20px;
+    overflow-x: auto;
+    height: 100%;
+    align-items: flex-start;
+  }
+
+  .board-column {
+    min-width: 270px;
+    max-width: 270px;
+    background: var(--bg);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 140px);
+  }
+
+  .column-header {
+    padding: 12px 14px 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .column-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .column-title { font-size: 13px; font-weight: 600; flex: 1; }
+  .column-count {
+    background: var(--border);
+    color: var(--text2);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: 10px;
+  }
+
+  .column-cards { padding: 4px 10px 10px; overflow-y: auto; flex: 1; }
+
+  .kanban-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    box-shadow: var(--shadow);
+  }
+  .kanban-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-1px); border-color: var(--accent); }
+
+  .card-title { font-size: 13px; font-weight: 500; margin-bottom: 8px; line-height: 1.4; }
+  .card-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+  .card-assignees { display: flex; }
+  .card-assignees .mini-avatar { margin-left: -6px; border: 2px solid var(--bg2); }
+  .card-assignees .mini-avatar:first-child { margin-left: 0; }
+  .card-date { font-size: 11px; color: var(--text3); }
+
+  .add-card-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 14px;
+    color: var(--text3);
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 6px;
+    margin: 2px 10px 4px;
+    transition: all 0.15s;
+  }
+  .add-card-btn:hover { background: var(--border); color: var(--text); }
+
+  /* TIMELINE VIEW */
+  .timeline-view { padding: 20px; }
+
+  .timeline-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .timeline-nav { display: flex; align-items: center; gap: 8px; }
+  .timeline-nav-btn {
+    width: 28px; height: 28px;
+    border-radius: 6px; border: 1px solid var(--border2);
+    background: var(--bg2); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; color: var(--text2);
+    transition: all 0.15s;
+  }
+  .timeline-nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .timeline-month { font-weight: 600; font-size: 15px; }
+
+  .timeline-container { overflow-x: auto; }
+  .timeline-grid { min-width: 800px; }
+
+  .timeline-months-row {
+    display: grid;
+    grid-template-columns: 180px repeat(12, 1fr);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+  }
+  .timeline-months-row > div {
+    padding: 6px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-right: 1px solid var(--border);
+    text-align: center;
+  }
+
+  .timeline-row {
+    display: grid;
+    grid-template-columns: 180px repeat(12, 1fr);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+    align-items: center;
+    min-height: 40px;
+  }
+  .timeline-row:hover { background: #faf9ff; }
+  .timeline-task-name {
+    padding: 8px 12px;
+    font-size: 12.5px;
+    border-right: 1px solid var(--border);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .timeline-cell {
+    border-right: 1px solid var(--border);
+    height: 40px;
+    position: relative;
+  }
+  .timeline-bar {
+    position: absolute;
+    top: 50%; transform: translateY(-50%);
+    height: 18px;
+    border-radius: 4px;
+    display: flex; align-items: center; padding: 0 6px;
+    font-size: 10px; font-weight: 500; color: white;
+    white-space: nowrap;
+    overflow: hidden;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .timeline-bar:hover { opacity: 0.85; }
+
+  /* CALENDAR VIEW */
+  .calendar-view { padding: 20px; }
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .cal-header {
+    background: var(--bg2);
+    padding: 8px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .cal-day {
+    background: var(--bg2);
+    min-height: 90px;
+    padding: 6px;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .cal-day:hover { background: #faf9ff; }
+  .cal-day.today { background: #f0effe; }
+  .cal-day.other-month { background: var(--bg); }
+  .cal-day-num {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text2);
+    margin-bottom: 4px;
+  }
+  .cal-day.today .cal-day-num {
+    background: var(--accent);
+    color: white;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+  }
+  .cal-task-chip {
+    background: var(--accent);
+    color: white;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  .cal-task-chip.chip-red { background: var(--p-high); }
+  .cal-task-chip.chip-orange { background: var(--p-med); }
+  .cal-task-chip.chip-green { background: var(--s-done); }
+
+  /* TASK DETAIL PANEL */
+  .detail-panel {
+    position: fixed;
+    top: 0; right: -480px;
+    width: 460px;
+    height: 100vh;
+    background: var(--bg2);
+    border-left: 1px solid var(--border);
+    box-shadow: -8px 0 32px rgba(0,0,0,0.12);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+    transition: right 0.3s cubic-bezier(0.4,0,0.2,1);
+    overflow: hidden;
+  }
+  .detail-panel.open { right: 0; }
+
+  .detail-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .detail-close {
+    margin-left: auto;
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; color: var(--text2);
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .detail-close:hover { border-color: var(--p-high); color: var(--p-high); }
+
+  .detail-title {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.35;
+    flex: 1;
+  }
+
+  .detail-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
+
+  .detail-section { margin-bottom: 20px; }
+  .detail-section-title {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text3);
+    margin-bottom: 8px;
+  }
+
+  .detail-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: var(--radius-sm);
+    transition: background 0.1s;
+    cursor: pointer;
+  }
+  .detail-meta-row:hover { background: var(--bg); }
+  .detail-meta-label { font-size: 12px; color: var(--text2); width: 80px; flex-shrink: 0; }
+  .detail-meta-value { font-size: 13px; font-weight: 500; }
+
+  .description-area {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.6;
+    cursor: pointer;
+    transition: border-color 0.15s;
+    min-height: 60px;
+  }
+  .description-area:hover { border-color: var(--accent); }
+
+  .comment-list { display: flex; flex-direction: column; gap: 12px; }
+  .comment-item { display: flex; gap: 10px; }
+  .comment-body { flex: 1; }
+  .comment-author { font-size: 12px; font-weight: 600; }
+  .comment-time { font-size: 11px; color: var(--text3); margin-left: 6px; }
+  .comment-text { font-size: 13px; color: var(--text2); margin-top: 3px; line-height: 1.5; }
+
+  .comment-input-row {
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+    display: flex; gap: 10px; align-items: center;
+  }
+  .comment-input {
+    flex: 1;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .comment-input:focus { border-color: var(--accent); background: white; }
+
+  .subtask-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .subtask-item:hover { background: var(--bg); }
+  .subtask-title { font-size: 13px; }
+
+  /* NOTIFICATION BELL */
+  .notif-btn {
+    position: relative;
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    color: var(--text2);
+    transition: all 0.15s;
+  }
+  .notif-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .notif-dot {
+    position: absolute;
+    top: 4px; right: 4px;
+    width: 7px; height: 7px;
+    background: var(--p-high);
+    border-radius: 50%;
+    border: 2px solid white;
+  }
+
+  /* MEMBERS AVATARS in topbar */
+  .member-avatars { display: flex; }
+  .member-avatars .mini-avatar {
+    width: 26px; height: 26px;
+    border: 2px solid white;
+    margin-left: -6px;
+    font-size: 9px;
+  }
+  .member-avatars .mini-avatar:first-child { margin-left: 0; }
+
+  /* DRAG indicator */
+  .dragging { opacity: 0.5; cursor: grabbing; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+  /* Add task row */
+  .add-task-row {
+    padding: 8px 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.15s;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+  }
+  .add-task-row:hover { color: var(--accent); background: #faf9ff; }
+
+  .tag { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 4px; font-size: 10px; font-weight: 600; letter-spacing: 0.03em; }
+  .tag-purple { background: #f0effe; color: var(--accent); }
+  .tag-green { background: #ecfdf5; color: var(--s-done); }
+  .tag-orange { background: #fff7ed; color: var(--p-med); }
+
+  /* Stats bar */
+  .stats-bar {
+    padding: 12px 20px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 24px;
+  }
+  .stat-item { display: flex; flex-direction: column; gap: 2px; }
+  .stat-num { font-size: 18px; font-weight: 600; }
+  .stat-label { font-size: 11px; color: var(--text3); }
+
+  .search-bar {
+    flex: 1;
+    max-width: 280px;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 6px 10px 6px 32px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    outline: none;
+    transition: all 0.15s;
+    color: var(--text);
+    position: relative;
+  }
+  .search-bar:focus { border-color: var(--accent); background: white; box-shadow: 0 0 0 3px rgba(108,99,255,0.1); }
+  .search-wrap { position: relative; }
+  .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text3); font-size: 13px; pointer-events: none; }
+
+  /* Overlay */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.3);
+    z-index: 99;
+    display: none;
+    backdrop-filter: blur(2px);
+  }
+  .overlay.show { display: block; }
+
+  /* NEW TASK MODAL */
+  .modal {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(0.95);
+    background: var(--bg2);
+    border-radius: 14px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.25);
+    z-index: 200;
+    width: 520px;
+    display: none;
+    flex-direction: column;
+    opacity: 0;
+    transition: all 0.2s cubic-bezier(0.4,0,0.2,1);
+  }
+  .modal.open {
+    display: flex;
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .modal-header { padding: 20px 24px 0; display: flex; align-items: center; justify-content: space-between; }
+  .modal-title { font-size: 16px; font-weight: 600; }
+  .modal-body { padding: 16px 24px 20px; display: flex; flex-direction: column; gap: 14px; }
+  .form-field { display: flex; flex-direction: column; gap: 5px; }
+  .form-label { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; }
+  .form-input {
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: all 0.15s;
+  }
+  .form-input:focus { border-color: var(--accent); background: white; box-shadow: 0 0 0 3px rgba(108,99,255,0.1); }
+  .form-row { display: flex; gap: 12px; }
+  .form-row .form-field { flex: 1; }
+  .modal-footer { padding: 0 24px 20px; display: flex; gap: 8px; justify-content: flex-end; }
+
+  /* Tooltip */
+  [title] { cursor: help; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <div class="org-switcher">
+      <div class="org-avatar">W</div>
+      <div>
+        <div class="org-name">WorkStream Inc.</div>
+        <div class="org-plan">Business Plan</div>
+      </div>
+      <div class="org-caret">▼</div>
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="nav-item" onclick="setView('home')">
+      <span class="nav-icon">🏠</span> Home
+    </div>
+    <div class="nav-item" onclick="setView('inbox')">
+      <span class="nav-icon">📬</span> My Tasks <span class="nav-badge">4</span>
+    </div>
+    <div class="nav-item" onclick="setView('home')">
+      <span class="nav-icon">📊</span> Reporting
+    </div>
+    <div class="nav-item" onclick="setView('home')">
+      <span class="nav-icon">🔔</span> Notifications
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Workspaces</div>
+    <div class="nav-item active" onclick="switchProject(this, 'Q4 Product Launch', '#6c63ff')">
+      <div class="project-dot" style="background:#6c63ff"></div> Q4 Product Launch
+    </div>
+    <div class="nav-item" onclick="switchProject(this, 'Platform Redesign', '#10b981')">
+      <div class="project-dot" style="background:#10b981"></div> Platform Redesign
+    </div>
+    <div class="nav-item" onclick="switchProject(this, 'Marketing Campaign', '#f59e0b')">
+      <div class="project-dot" style="background:#f59e0b"></div> Marketing Campaign
+    </div>
+    <div class="nav-item" onclick="switchProject(this, 'Infrastructure Upgrade', '#ef4444')">
+      <div class="project-dot" style="background:#ef4444"></div> Infrastructure Upgrade
+    </div>
+    <div class="nav-item" style="color:rgba(255,255,255,0.3)" onclick="openProjectModal()">
+      <span class="nav-icon">＋</span> New Project
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Teams</div>
+    <div class="nav-item">
+      <span class="nav-icon">👥</span> Engineering
+    </div>
+    <div class="nav-item">
+      <span class="nav-icon">🎨</span> Design
+    </div>
+    <div class="nav-item">
+      <span class="nav-icon">📣</span> Marketing
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar">AK</div>
+      <div>
+        <div class="user-name">Alex Kumar</div>
+        <div class="user-status">Admin · Online</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-breadcrumb">
+      <span>WorkStream Inc.</span>
+      <span class="sep">›</span>
+      <span class="current" id="project-name">Q4 Product Launch</span>
+    </div>
+
+    <div class="view-tabs">
+      <button class="view-tab active" onclick="switchTab(this,'list')">≡ List</button>
+      <button class="view-tab" onclick="switchTab(this,'board')">⊞ Board</button>
+      <button class="view-tab" onclick="switchTab(this,'timeline')">↔ Timeline</button>
+      <button class="view-tab" onclick="switchTab(this,'calendar')">📅 Calendar</button>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="member-avatars">
+        <div class="mini-avatar" style="background:linear-gradient(135deg,#6c63ff,#a855f7)" title="Alex Kumar">AK</div>
+        <div class="mini-avatar" style="background:linear-gradient(135deg,#10b981,#3b82f6)" title="Sam Lee">SL</div>
+        <div class="mini-avatar" style="background:linear-gradient(135deg,#f59e0b,#ef4444)" title="Maria G.">MG</div>
+        <div class="mini-avatar" style="background:linear-gradient(135deg,#ec4899,#6366f1)" title="Jordan P.">JP</div>
+        <div class="mini-avatar" style="background:var(--border)" style="color:var(--text2); font-size:10px;" title="2 more">+2</div>
+      </div>
+      <button class="notif-btn" title="Notifications">🔔<span class="notif-dot"></span></button>
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="search-bar" type="text" placeholder="Search tasks...">
+      </div>
+      <button class="btn btn-primary" onclick="openQuickAdd()">+ Add Task</button>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- LIST VIEW -->
+    <div class="view active" id="view-list">
+      <div class="stats-bar">
+        <div class="stat-item"><div class="stat-num" style="color:var(--text)">24</div><div class="stat-label">Total Tasks</div></div>
+        <div class="stat-item"><div class="stat-num" style="color:var(--s-done)">9</div><div class="stat-label">Completed</div></div>
+        <div class="stat-item"><div class="stat-num" style="color:var(--s-prog)">8</div><div class="stat-label">In Progress</div></div>
+        <div class="stat-item"><div class="stat-num" style="color:var(--p-high)">3</div><div class="stat-label">Overdue</div></div>
+        <div class="stat-item"><div class="stat-num" style="color:var(--accent)">37%</div><div class="stat-label">Complete</div></div>
+      </div>
+
+      <div class="list-header">
+        <div class="list-header-cell">Task Name</div>
+        <div class="list-header-cell">Priority</div>
+        <div class="list-header-cell">Status</div>
+        <div class="list-header-cell">Assignee</div>
+        <div class="list-header-cell">Due Date</div>
+      </div>
+
+      <!-- Group: Design -->
+      <div class="list-group">
+        <div class="list-group-header" onclick="toggleGroup(this)">
+          <span class="group-toggle open">▶</span>
+          <span class="group-name" style="color:#6c63ff">Design</span>
+          <span class="group-count">6</span>
+          <div class="group-progress">
+            <div class="progress-bar"><div class="progress-fill" style="width:66%;background:#6c63ff"></div></div>
+            <span class="progress-text">4/6</span>
+          </div>
+        </div>
+        <div class="group-body">
+          <div class="task-row completed" onclick="openDetail('Finalize homepage wireframes','done','high','Alex Kumar','AK','linear-gradient(135deg,#6c63ff,#a855f7)','Mar 10, 2026','Design the new homepage layout including hero section, feature blocks, and footer.')">
+            <div class="task-title-cell">
+              <div class="task-checkbox checked" onclick="event.stopPropagation();toggleCheck(this)">✓</div>
+              <span class="task-title">Finalize homepage wireframes</span>
+              <span class="task-subtask-count">3/3 subtasks</span>
+            </div>
+            <div><span class="priority-badge high">🔴 High</span></div>
+            <div><span class="status-badge done"><span class="dot"></span>Done</span></div>
+            <div class="assignee-cell"><div class="mini-avatar" style="background:linear-gradient(135deg,#6c63ff,#a855f7)">AK</div><span class="assignee-name">Alex Kumar</span></div>
+            <div class="due-date">Mar 10</div>
+          </div>
+          <div class="task-row completed" onclick="openDetail('Create design system tokens','done','medium','Sam Lee','SL','linear-gradient(135deg,#10b981,#3b82f6)','Mar 12, 2026','Establish color, typography, spacing, and component tokens.')">
+            <div class="task-title-cell">
+              <div class="task-checkbox checked" onclick="event.stopPropagation();toggleCheck(this)">✓</div>
+              <span class="task-title">Create design system tokens</span>
+            </div>
+            <div><span class="priority-badge medium">🟠 Medium</span></div>
+            <div><span class="status-badge done"><span class="dot"></span>Done</span></div>
+            <div class="assignee-cell"><div class="mini-avatar" style="background:linear-gradient(135deg,#10b981,#3b82f6)">SL</div><span class="assignee-name">Sam Lee</span></div>
+            <div class="due-date">Mar 12</div>
+          </div>
+          <div class="task-row" onclick="openDetail('Mobile responsive layouts','in-progress','high','Maria G.','MG','linear-gradient(135deg,#f59e0b,#ef4444)','Mar 22, 2026','Ensure all views are optimized for mobile and tablet breakpoints.')">
+            <div class="task-title-cell">
+              <div class="task-checkbox" onclick="event.stopPropagation();toggleCheck(this)"></div>
+              <span class="task-title">Mobile responsive layouts</span>
+              <span class="task-subtask-count">1/4 subtasks</span>
+            </div>
+            <div><span class="priority-badge high">🔴 High</span></div>
+            <div><span class="status-badge in-progress"><span class="dot"></span>In Progress</span></div>
+            <div class="assignee-cell"><div class="mini-avatar" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">MG</div><span class="assignee-name">Maria G.</span></div>
+            <div class="due-date">Mar 22</div>
+          </div>
+          <div class="task-row" onclick="openDetail('Illustration assets for landing','in-review','medium','Jordan P.','JP','linear-gradient(135deg,#ec4899,#6366f1)','Mar 25, 2026','Create custom SVG illustrations for each feature section.')">
+            <div class="task-title-cell">
+              <div class="task-checkbox" onclick="event.stopPropagation();toggleCheck(this)"></div>
+              <span class="task-title">Illustration assets for landing</span>
+            </div>
+            <div><span class="priority-badge medium">🟠 Medium</span></div>
+            <div><span class="status-badge in-review"><span class="dot"></span>In Review</span></div>
+            <div class="assignee-cell"><div class="mini-avatar" style="background:linear-gradient(135deg,#ec4899,#6366f1)">JP</div><span class="assignee-name">Jordan P.</span></div>
+            <div class="due-date">Mar 25</div>
+          </div>
+          <div class="task-row" onclick="openDetail('Dark mode implementation','todo','low','Alex Kumar','AK','linear-gradient(135deg,#6c63ff,#a855f7)','Apr 2, 2026','Implement dark mode using CSS variables and system preferences.')">
+            <div class="task-title-cell">
+              <div class="task-checkbox" onclick="event.stopPropagation();toggleCheck(this)"></div>
+              <span class="task-title">Dark mode implementation</span>
+            </div>
+            <div><span class="priority-badge low">🔵 Low</span></div>
+            <div><span class="status-badge todo"><span class="dot"></span>To Do</span></div>
+            <div class="assignee-cell"><div class="mini-avatar" style="background:linear-gradient(135deg,#6c63ff,#a855f7)">AK</div><span class="assignee-name">Alex Kumar</span></div>
+            <div class="due-date">Apr 2</div>
+          </div>
+          <div class="task-row" onclick="openDetail('Accessibility audit','todo','medium','Sam Lee','SL','linear-gradient(135deg,#10b981,#3b82f6)','Apr 5, 2026','Run WCAG 2.1 accessibility audit and fix critical issues.')">
+            <div class="task-title-cell">
+              <div class="task-checkbox" onclick="event.stopPropagation();toggleCheck(this)"></div>
+              <span class="task-title">Accessibility audit</span>
+            </div>
+            <div><span class="priority-badge medium">🟠 Medium</span></div>
+            <div><span class="status-badge todo"><span class="dot"></span>To Do</span></div>
+            <div class="assignee-cell"><div class="mini-avatar" style="background:linear-gradient(135deg,#10b981,#3b82f6)">SL</div><span class="assignee-name">Sam Lee</span></div>
+            <div class="due-date">Apr 5</div>
+          </div>
+          <div class="add-task-row"><span>＋</span> Add task to Design</div>
+        </div>
+      </div>
+
+      <!-- Group: Engineering -->
+      <div class="list-group">
+        <div class="list-group-header" onclick="toggleGroup(this)">
+          <span class="group-toggle open">▶</span>
+          <span class="group-name" style="color:#10b981">Engineering</span>
+          <span class="group-count">5</span>
+          <div class="group-progress">
+            <div class="progress-bar"><div class="progress-fill" style="width:40%;background:#10b981"></div></div>
+            <span class="progress-text">2/5</span>
+          </div>
+        </div>
+        <div class="group-body">
+          <div class="task-row completed" onclick="openDetail('API gateway setup','done','high','Sam Lee','SL','linear-gradient(135deg,#10b981,#3b82f6)','Mar 8, 2026','Set up Kong API gateway with rate limiting and auth middleware.')">
+            <div class="task-title-cell">
+              <div class="task-checkbox checked" onclick="event.stopPropagation();toggleCheck(this)">✓</div>
+              <span class="task-title">API gateway setup</span>
+              <span class="task-subtask-count">5/5 subtasks</span>
+            </div>
+            <div><span class="priority-badge high">🔴 High</span></div>
+            <div><span class="status-badge done"><span class="dot"></span>Done</span></div>
+            <div class="assignee-cell"><div class="mini-avatar" style="background:linear-gradient(135deg,#10b981,#3b82f6)">SL</div><span class="assignee-name">Sam Lee</span></div>
+            <div class="due-date">Mar 8</div>
+          </div>
+          <div class="task-row" onclick="openDetail('WebSocket real-time sync','in-progress','high','Alex Kumar','AK','linear-gradient(135deg,#6c63ff,#a855f7)','Mar 20, 2026','Implement WebSocket server for real-time task updates and collaboration.')">
+            <div class="task-title-cell">
+              <div class="task-checkbox" onclick="event.stopPropagation();toggleCheck(this)"></div>
+              <span class="task-title">WebSocket real-time sync</span>
+              <span class="task-subtask-count">2/6 subtasks</span>
+            </div>
+            <div><span class="priority-badge high">🔴 High</span></div>
+            <div><span class="status-badge in-progress"><span class="dot"></span>In Progress</span></div>
+            <div class="assignee-cell"><div class="mini-avatar" style="background:linear-gradient(135deg,#6c63ff,#a855f7)">AK</div><span class="assignee-name">Alex Kumar</span></div>
+            <div class="due-date overdue">Mar 15 ⚠</div>
+          </div>
+          <div class="task-row" onclick="openDetail('Multi-tenant DB schema','in-progress','high','Jordan P.','JP','linear-gradient(135deg,#ec4899,#6366f1)','Mar 24, 2026','Design row-level security policies for PostgreSQL multi-tenancy.')">
+            <div class="task-title-cell">
+              <div class="task-checkbox" onclick="event.stopPropagation();toggleCheck(this)"></div>
+              <span class="task-title">Multi-tenant DB schema</span>
+            </div>
+            <div><span class="priority-badge high">🔴 High</span></div>
+            <div><span class="status-badge in-progress"><span class="dot"></span>In Progress</span></div>
+            <div class="assignee-cell"><div class="mini-avatar" style="background:linear-gradient(135deg,#ec4899,#6366f1)">JP</div><span class="assignee-name">Jordan P.</span></div>
+            <div class="due-date">Mar 24</div>
+          </div>
+          <div class="task-row" onclick="openDetail('CI/CD pipeline configuration','todo','medium','Sam Lee','SL','linear-gradient(135deg,#10b981,#3b82f6)','Apr 1, 2026','Set up GitHub Actions with automated testing, Docker build, and K8s deploy.')">
+            <div class="task-title-cell">
+              <div class="task-checkbox" onclick="event.stopPropagation();toggleCheck(this)"></div>
+              <span class="task-title">CI/CD pipeline configuration</span>
+            </div>
+            <div><span class="priority-badge medium">🟠 Medium</span></div>
+            <div><span class="status-badge todo"><span class="dot"></span>To Do</span></div>
+            <div class="assignee-cell"><div class="mini-avatar" style="background:linear-gradient(135deg,#10b981,#3b82f6)">SL</div><span class="assignee-name">Sam Lee</span></div>
+            <div class="due-date">Apr 1</div>
+          </div>
+          <div class="task-row" onclick="openDetail('Performance load testing','todo','low','Maria G.','MG','linear-gradient(135deg,#f59e0b,#ef4444)','Apr 10, 2026','Run k6 load tests simulating 10k concurrent users across all endpoints.')">
+            <div class="task-title-cell">
+              <div class="task-checkbox" onclick="event.stopPropagation();toggleCheck(this)"></div>
+              <span class="task-title">Performance load testing</span>
+            </div>
+            <div><span class="priority-badge low">🔵 Low</span></div>
+            <div><span class="status-badge todo"><span class="dot"></span>To Do</span></div>
+            <div class="assignee-cell"><div class="mini-avatar" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">MG</div><span class="assignee-name">Maria G.</span></div>
+            <div class="due-date">Apr 10</div>
+          </div>
+          <div class="add-task-row"><span>＋</span> Add task to Engineering</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- BOARD VIEW -->
+    <div class="view" id="view-board">
+      <div class="board-view">
+
+        <!-- To Do -->
+        <div class="board-column">
+          <div class="column-header">
+            <div class="column-dot" style="background:var(--s-todo)"></div>
+            <span class="column-title">To Do</span>
+            <span class="column-count">5</span>
+          </div>
+          <div class="column-cards">
+            <div class="kanban-card" onclick="openDetail('Accessibility audit','todo','medium','Sam Lee','SL','linear-gradient(135deg,#10b981,#3b82f6)','Apr 5, 2026','Run WCAG 2.1 accessibility audit.')">
+              <div class="card-meta"><span class="priority-badge medium">Medium</span><span class="tag tag-purple">Design</span></div>
+              <div class="card-title" style="margin-top:8px">Accessibility audit</div>
+              <div class="card-footer">
+                <div class="card-assignees"><div class="mini-avatar" style="background:linear-gradient(135deg,#10b981,#3b82f6)">SL</div></div>
+                <span class="card-date">Apr 5</span>
+              </div>
+            </div>
+            <div class="kanban-card" onclick="openDetail('Dark mode implementation','todo','low','Alex Kumar','AK','linear-gradient(135deg,#6c63ff,#a855f7)','Apr 2, 2026','Implement dark mode using CSS variables.')">
+              <div class="card-meta"><span class="priority-badge low">Low</span><span class="tag tag-purple">Design</span></div>
+              <div class="card-title" style="margin-top:8px">Dark mode implementation</div>
+              <div class="card-footer">
+                <div class="card-assignees"><div class="mini-avatar" style="background:linear-gradient(135deg,#6c63ff,#a855f7)">AK</div></div>
+                <span class="card-date">Apr 2</span>
+              </div>
+            </div>
+            <div class="kanban-card" onclick="openDetail('CI/CD pipeline configuration','todo','medium','Sam Lee','SL','linear-gradient(135deg,#10b981,#3b82f6)','Apr 1, 2026','GitHub Actions with K8s deploy.')">
+              <div class="card-meta"><span class="priority-badge medium">Medium</span><span class="tag tag-green">Eng</span></div>
+              <div class="card-title" style="margin-top:8px">CI/CD pipeline configuration</div>
+              <div class="card-footer">
+                <div class="card-assignees"><div class="mini-avatar" style="background:linear-gradient(135deg,#10b981,#3b82f6)">SL</div></div>
+                <span class="card-date">Apr 1</span>
+              </div>
+            </div>
+          </div>
+          <div class="add-card-btn" onclick="openModal()"><span>＋</span> Add card</div>
+        </div>
+
+        <!-- In Progress -->
+        <div class="board-column">
+          <div class="column-header">
+            <div class="column-dot" style="background:var(--s-prog)"></div>
+            <span class="column-title">In Progress</span>
+            <span class="column-count">4</span>
+          </div>
+          <div class="column-cards">
+            <div class="kanban-card" onclick="openDetail('Mobile responsive layouts','in-progress','high','Maria G.','MG','linear-gradient(135deg,#f59e0b,#ef4444)','Mar 22, 2026','Mobile and tablet breakpoints.')">
+              <div class="card-meta"><span class="priority-badge high">High</span><span class="tag tag-purple">Design</span></div>
+              <div class="card-title" style="margin-top:8px">Mobile responsive layouts</div>
+              <div style="background:var(--bg);border-radius:4px;overflow:hidden;margin:8px 0;height:4px"><div style="width:25%;height:100%;background:var(--accent)"></div></div>
+              <div style="font-size:10px;color:var(--text3)">1 / 4 subtasks</div>
+              <div class="card-footer">
+                <div class="card-assignees"><div class="mini-avatar" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">MG</div></div>
+                <span class="card-date">Mar 22</span>
+              </div>
+            </div>
+            <div class="kanban-card" onclick="openDetail('WebSocket real-time sync','in-progress','high','Alex Kumar','AK','linear-gradient(135deg,#6c63ff,#a855f7)','Mar 15, 2026','WebSocket server for real-time collaboration.')">
+              <div class="card-meta"><span class="priority-badge high">High</span><span class="tag tag-green">Eng</span></div>
+              <div class="card-title" style="margin-top:8px">WebSocket real-time sync</div>
+              <div style="background:var(--bg);border-radius:4px;overflow:hidden;margin:8px 0;height:4px"><div style="width:33%;height:100%;background:var(--accent)"></div></div>
+              <div style="font-size:10px;color:var(--p-high)">⚠ Overdue · 2/6 subtasks</div>
+              <div class="card-footer">
+                <div class="card-assignees"><div class="mini-avatar" style="background:linear-gradient(135deg,#6c63ff,#a855f7)">AK</div></div>
+                <span class="card-date" style="color:var(--p-high)">Mar 15</span>
+              </div>
+            </div>
+            <div class="kanban-card" onclick="openDetail('Multi-tenant DB schema','in-progress','high','Jordan P.','JP','linear-gradient(135deg,#ec4899,#6366f1)','Mar 24, 2026','Row-level security for PostgreSQL.')">
+              <div class="card-meta"><span class="priority-badge high">High</span><span class="tag tag-green">Eng</span></div>
+              <div class="card-title" style="margin-top:8px">Multi-tenant DB schema</div>
+              <div class="card-footer">
+                <div class="card-assignees"><div class="mini-avatar" style="background:linear-gradient(135deg,#ec4899,#6366f1)">JP</div></div>
+                <span class="card-date">Mar 24</span>
+              </div>
+            </div>
+          </div>
+          <div class="add-card-btn" onclick="openQuickAdd()"><span>＋</span> Add card</div>
+        </div>
+
+        <!-- In Review -->
+        <div class="board-column">
+          <div class="column-header">
+            <div class="column-dot" style="background:var(--s-review)"></div>
+            <span class="column-title">In Review</span>
+            <span class="column-count">2</span>
+          </div>
+          <div class="column-cards">
+            <div class="kanban-card" onclick="openDetail('Illustration assets for landing','in-review','medium','Jordan P.','JP','linear-gradient(135deg,#ec4899,#6366f1)','Mar 25, 2026','Custom SVG illustrations.')">
+              <div class="card-meta"><span class="priority-badge medium">Medium</span><span class="tag tag-purple">Design</span></div>
+              <div class="card-title" style="margin-top:8px">Illustration assets for landing</div>
+              <div class="card-footer">
+                <div class="card-assignees">
+                  <div class="mini-avatar" style="background:linear-gradient(135deg,#ec4899,#6366f1)">JP</div>
+                  <div class="mini-avatar" style="background:linear-gradient(135deg,#6c63ff,#a855f7)">AK</div>
+                </div>
+                <span class="card-date">Mar 25</span>
+              </div>
+            </div>
+          </div>
+          <div class="add-card-btn" onclick="openQuickAdd()"><span>＋</span> Add card</div>
+        </div>
+
+        <!-- Done -->
+        <div class="board-column">
+          <div class="column-header">
+            <div class="column-dot" style="background:var(--s-done)"></div>
+            <span class="column-title">Done</span>
+            <span class="column-count">3</span>
+          </div>
+          <div class="column-cards">
+            <div class="kanban-card" onclick="openDetail('API gateway setup','done','high','Sam Lee','SL','linear-gradient(135deg,#10b981,#3b82f6)','Mar 8, 2026','Kong API gateway with rate limiting.')">
+              <div class="card-meta"><span class="priority-badge high">High</span><span class="tag tag-green">Eng</span></div>
+              <div class="card-title" style="margin-top:8px;text-decoration:line-through;color:var(--text3)">API gateway setup</div>
+              <div class="card-footer">
+                <div class="card-assignees"><div class="mini-avatar" style="background:linear-gradient(135deg,#10b981,#3b82f6)">SL</div></div>
+                <span class="card-date" style="color:var(--s-done)">✓ Mar 8</span>
+              </div>
+            </div>
+            <div class="kanban-card" onclick="openDetail('Create design system tokens','done','medium','Sam Lee','SL','linear-gradient(135deg,#10b981,#3b82f6)','Mar 12, 2026','Color, typography, spacing tokens.')">
+              <div class="card-meta"><span class="priority-badge medium">Medium</span><span class="tag tag-purple">Design</span></div>
+              <div class="card-title" style="margin-top:8px;text-decoration:line-through;color:var(--text3)">Create design system tokens</div>
+              <div class="card-footer">
+                <div class="card-assignees"><div class="mini-avatar" style="background:linear-gradient(135deg,#10b981,#3b82f6)">SL</div></div>
+                <span class="card-date" style="color:var(--s-done)">✓ Mar 12</span>
+              </div>
+            </div>
+            <div class="kanban-card" onclick="openDetail('Finalize homepage wireframes','done','high','Alex Kumar','AK','linear-gradient(135deg,#6c63ff,#a855f7)','Mar 10, 2026','Homepage layout including hero section.')">
+              <div class="card-meta"><span class="priority-badge high">High</span><span class="tag tag-purple">Design</span></div>
+              <div class="card-title" style="margin-top:8px;text-decoration:line-through;color:var(--text3)">Finalize homepage wireframes</div>
+              <div class="card-footer">
+                <div class="card-assignees"><div class="mini-avatar" style="background:linear-gradient(135deg,#6c63ff,#a855f7)">AK</div></div>
+                <span class="card-date" style="color:var(--s-done)">✓ Mar 10</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add column -->
+        <div style="min-width:220px;padding:12px">
+          <button class="btn btn-secondary" style="width:100%" onclick="openProjectModal()">＋ Add Section</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TIMELINE VIEW -->
+    <div class="view" id="view-timeline">
+      <div class="timeline-view">
+        <div class="timeline-header">
+          <div class="timeline-nav">
+            <button class="timeline-nav-btn">◀</button>
+            <span class="timeline-month">Q1–Q2 · 2026</span>
+            <button class="timeline-nav-btn">▶</button>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-secondary">Today</button>
+            <button class="btn btn-secondary">Week ▾</button>
+          </div>
+        </div>
+        <div class="timeline-container">
+          <div class="timeline-grid">
+            <div class="timeline-months-row">
+              <div style="text-align:left;padding-left:12px">Task</div>
+              <div>Feb</div><div>Mar 1</div><div>Mar 8</div><div>Mar 15</div><div>Mar 22</div><div>Mar 29</div>
+              <div>Apr 5</div><div>Apr 12</div><div>Apr 19</div><div>Apr 26</div><div>May</div><div>Jun</div>
+            </div>
+            <!-- Task rows with bars positioned in cells 2–12 (offset = col index 2-13) -->
+            <div class="timeline-row">
+              <div class="timeline-task-name"><div class="mini-avatar" style="background:linear-gradient(135deg,#6c63ff,#a855f7);width:18px;height:18px;font-size:8px">AK</div>Finalize wireframes</div>
+              <div class="timeline-cell"></div>
+              <div class="timeline-cell" style="position:relative"><div class="timeline-bar" style="background:#6c63ff;left:0;right:0">✓ Done</div></div>
+              <div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div>
+              <div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div>
+            </div>
+            <div class="timeline-row">
+              <div class="timeline-task-name"><div class="mini-avatar" style="background:linear-gradient(135deg,#10b981,#3b82f6);width:18px;height:18px;font-size:8px">SL</div>Design system tokens</div>
+              <div class="timeline-cell"></div><div class="timeline-cell"></div>
+              <div class="timeline-cell" style="position:relative"><div class="timeline-bar" style="background:#10b981;left:0;right:0">✓ Done</div></div>
+              <div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div>
+              <div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div>
+            </div>
+            <div class="timeline-row">
+              <div class="timeline-task-name"><div class="mini-avatar" style="background:linear-gradient(135deg,#6c63ff,#a855f7);width:18px;height:18px;font-size:8px">AK</div>WebSocket real-time sync</div>
+              <div class="timeline-cell"></div><div class="timeline-cell"></div>
+              <div class="timeline-cell" style="position:relative"><div class="timeline-bar" style="background:#ef4444;left:0;right:100%">⚠</div></div>
+              <div class="timeline-cell" style="position:relative"><div class="timeline-bar" style="background:#6c63ff;left:0;right:40%">In Prog</div></div>
+              <div class="timeline-cell"></div><div class="timeline-cell"></div>
+              <div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div>
+            </div>
+            <div class="timeline-row">
+              <div class="timeline-task-name"><div class="mini-avatar" style="background:linear-gradient(135deg,#f59e0b,#ef4444);width:18px;height:18px;font-size:8px">MG</div>Mobile responsive</div>
+              <div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div>
+              <div class="timeline-cell" style="position:relative"><div class="timeline-bar" style="background:#6c63ff;left:0;right:0">In Progress</div></div>
+              <div class="timeline-cell"></div>
+              <div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div>
+            </div>
+            <div class="timeline-row">
+              <div class="timeline-task-name"><div class="mini-avatar" style="background:linear-gradient(135deg,#ec4899,#6366f1);width:18px;height:18px;font-size:8px">JP</div>Multi-tenant DB schema</div>
+              <div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div>
+              <div class="timeline-cell" style="position:relative"><div class="timeline-bar" style="background:#6c63ff;left:0;right:0">In Progress</div></div>
+              <div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div>
+            </div>
+            <div class="timeline-row">
+              <div class="timeline-task-name"><div class="mini-avatar" style="background:linear-gradient(135deg,#10b981,#3b82f6);width:18px;height:18px;font-size:8px">SL</div>CI/CD pipeline</div>
+              <div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div>
+              <div class="timeline-cell" style="position:relative"><div class="timeline-bar" style="background:#9ca3af;left:0;right:0">To Do</div></div>
+              <div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div>
+            </div>
+            <div class="timeline-row">
+              <div class="timeline-task-name"><div class="mini-avatar" style="background:linear-gradient(135deg,#f59e0b,#ef4444);width:18px;height:18px;font-size:8px">MG</div>Load testing</div>
+              <div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div>
+              <div class="timeline-cell"></div>
+              <div class="timeline-cell" style="position:relative"><div class="timeline-bar" style="background:#9ca3af;left:0;right:0">To Do</div></div>
+              <div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div><div class="timeline-cell"></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:20px;padding:14px 16px;background:var(--bg2);border-radius:var(--radius);border:1px solid var(--border)">
+          <div style="font-size:12px;font-weight:600;margin-bottom:10px;color:var(--text2)">LEGEND</div>
+          <div style="display:flex;gap:16px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:6px"><div style="width:12px;height:12px;border-radius:3px;background:#6c63ff"></div><span style="font-size:12px">In Progress</span></div>
+            <div style="display:flex;align-items:center;gap:6px"><div style="width:12px;height:12px;border-radius:3px;background:#10b981"></div><span style="font-size:12px">Done</span></div>
+            <div style="display:flex;align-items:center;gap:6px"><div style="width:12px;height:12px;border-radius:3px;background:#9ca3af"></div><span style="font-size:12px">To Do</span></div>
+            <div style="display:flex;align-items:center;gap:6px"><div style="width:12px;height:12px;border-radius:3px;background:#ef4444"></div><span style="font-size:12px">Overdue</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CALENDAR VIEW -->
+    <div class="view" id="view-calendar">
+      <div class="calendar-view">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <div style="display:flex;align-items:center;gap:12px">
+            <button class="timeline-nav-btn">◀</button>
+            <span style="font-size:18px;font-weight:600">March 2026</span>
+            <button class="timeline-nav-btn">▶</button>
+          </div>
+          <button class="btn btn-secondary">Today</button>
+        </div>
+        <div class="calendar-grid">
+          <div class="cal-header">Sun</div><div class="cal-header">Mon</div><div class="cal-header">Tue</div>
+          <div class="cal-header">Wed</div><div class="cal-header">Thu</div><div class="cal-header">Fri</div><div class="cal-header">Sat</div>
+
+          <div class="cal-day other-month"><div class="cal-day-num">22</div></div>
+          <div class="cal-day other-month"><div class="cal-day-num">23</div></div>
+          <div class="cal-day other-month"><div class="cal-day-num">24</div></div>
+          <div class="cal-day other-month"><div class="cal-day-num">25</div></div>
+          <div class="cal-day other-month"><div class="cal-day-num">26</div></div>
+          <div class="cal-day other-month"><div class="cal-day-num">27</div></div>
+          <div class="cal-day other-month"><div class="cal-day-num">28</div></div>
+
+          <div class="cal-day"><div class="cal-day-num">1</div></div>
+          <div class="cal-day"><div class="cal-day-num">2</div></div>
+          <div class="cal-day"><div class="cal-day-num">3</div></div>
+          <div class="cal-day"><div class="cal-day-num">4</div></div>
+          <div class="cal-day"><div class="cal-day-num">5</div></div>
+          <div class="cal-day"><div class="cal-day-num">6</div></div>
+          <div class="cal-day"><div class="cal-day-num">7</div></div>
+
+          <div class="cal-day"><div class="cal-day-num">8</div><div class="cal-task-chip chip-green" onclick="openDetail('API gateway setup','done','high','Sam Lee','SL','linear-gradient(135deg,#10b981,#3b82f6)','Mar 8, 2026','Kong API gateway.')">API gateway setup</div></div>
+          <div class="cal-day"><div class="cal-day-num">9</div></div>
+          <div class="cal-day"><div class="cal-day-num">10</div><div class="cal-task-chip chip-green" onclick="openDetail('Finalize homepage wireframes','done','high','Alex Kumar','AK','linear-gradient(135deg,#6c63ff,#a855f7)','Mar 10, 2026','Homepage wireframes.')">Homepage wireframes</div></div>
+          <div class="cal-day"><div class="cal-day-num">11</div></div>
+          <div class="cal-day"><div class="cal-day-num">12</div><div class="cal-task-chip chip-green">Design tokens ✓</div></div>
+          <div class="cal-day"><div class="cal-day-num">13</div></div>
+          <div class="cal-day"><div class="cal-day-num">14</div></div>
+
+          <div class="cal-day"><div class="cal-day-num">15</div><div class="cal-task-chip chip-red">⚠ WS sync overdue</div></div>
+          <div class="cal-day"><div class="cal-day-num">16</div></div>
+          <div class="cal-day"><div class="cal-day-num">17</div></div>
+          <div class="cal-day today"><div class="cal-day-num">18</div><div class="cal-task-chip">Team standup</div></div>
+          <div class="cal-day"><div class="cal-day-num">19</div></div>
+          <div class="cal-day"><div class="cal-day-num">20</div><div class="cal-task-chip chip-orange">WebSocket sync</div></div>
+          <div class="cal-day"><div class="cal-day-num">21</div></div>
+
+          <div class="cal-day"><div class="cal-day-num">22</div><div class="cal-task-chip chip-orange">Mobile layouts</div></div>
+          <div class="cal-day"><div class="cal-day-num">23</div></div>
+          <div class="cal-day"><div class="cal-day-num">24</div><div class="cal-task-chip">DB Schema</div></div>
+          <div class="cal-day"><div class="cal-day-num">25</div><div class="cal-task-chip">Illustrations</div></div>
+          <div class="cal-day"><div class="cal-day-num">26</div></div>
+          <div class="cal-day"><div class="cal-day-num">27</div></div>
+          <div class="cal-day"><div class="cal-day-num">28</div></div>
+
+          <div class="cal-day"><div class="cal-day-num">29</div></div>
+          <div class="cal-day"><div class="cal-day-num">30</div></div>
+          <div class="cal-day"><div class="cal-day-num">31</div></div>
+          <div class="cal-day other-month"><div class="cal-day-num">1</div></div>
+          <div class="cal-day other-month"><div class="cal-day-num">2</div><div class="cal-task-chip">Dark mode</div></div>
+          <div class="cal-day other-month"><div class="cal-day-num">3</div></div>
+          <div class="cal-day other-month"><div class="cal-day-num">4</div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- PROJECT CREATION MODAL -->
+<div class="overlay" id="project-modal-overlay" onclick="closeProjectModal()" style="z-index:150"></div>
+<div class="modal" id="project-modal" style="width:480px">
+  <div class="modal-header">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div id="proj-color-preview" style="width:28px;height:28px;border-radius:8px;background:#6c63ff;flex-shrink:0"></div>
+      <span class="modal-title">Create New Project</span>
+    </div>
+    <button class="detail-close" onclick="closeProjectModal()">✕</button>
+  </div>
+  <div class="modal-body">
+    <div class="form-field">
+      <label class="form-label">Project Name *</label>
+      <input class="form-input" id="proj-name-input" type="text" placeholder="e.g. Q1 Website Relaunch">
+    </div>
+    <div class="form-field">
+      <label class="form-label">Description</label>
+      <textarea class="form-input" id="proj-desc-input" rows="2" placeholder="What is this project about?" style="resize:vertical"></textarea>
+    </div>
+    <div class="form-row">
+      <div class="form-field">
+        <label class="form-label">Team</label>
+        <select class="form-input" id="proj-team-input">
+          <option value="">No team</option>
+          <option>Engineering</option>
+          <option>Design</option>
+          <option>Marketing</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Privacy</label>
+        <select class="form-input">
+          <option>Public to workspace</option>
+          <option>Private</option>
+          <option>Members only</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-field">
+      <label class="form-label">Color</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div class="color-swatch selected" data-color="#6c63ff" style="background:#6c63ff" onclick="selectProjectColor(this,'#6c63ff')"></div>
+        <div class="color-swatch" data-color="#10b981" style="background:#10b981" onclick="selectProjectColor(this,'#10b981')"></div>
+        <div class="color-swatch" data-color="#f59e0b" style="background:#f59e0b" onclick="selectProjectColor(this,'#f59e0b')"></div>
+        <div class="color-swatch" data-color="#ef4444" style="background:#ef4444" onclick="selectProjectColor(this,'#ef4444')"></div>
+        <div class="color-swatch" data-color="#3b82f6" style="background:#3b82f6" onclick="selectProjectColor(this,'#3b82f6')"></div>
+        <div class="color-swatch" data-color="#ec4899" style="background:#ec4899" onclick="selectProjectColor(this,'#ec4899')"></div>
+        <div class="color-swatch" data-color="#8b5cf6" style="background:#8b5cf6" onclick="selectProjectColor(this,'#8b5cf6')"></div>
+        <div class="color-swatch" data-color="#14b8a6" style="background:#14b8a6" onclick="selectProjectColor(this,'#14b8a6')"></div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" onclick="closeProjectModal()">Cancel</button>
+    <button class="btn btn-primary" onclick="createProject()">Create Project</button>
+  </div>
+</div>
+
+<!-- QUICK ADD TASK MODAL (name + section only) -->
+<div class="overlay" id="quick-modal-overlay" onclick="closeQuickAdd()" style="z-index:150"></div>
+<div class="modal" id="quick-task-modal" style="width:440px">
+  <div class="modal-header">
+    <span class="modal-title">New Task</span>
+    <button class="detail-close" onclick="closeQuickAdd()">✕</button>
+  </div>
+  <div class="modal-body" style="padding-bottom:8px">
+    <div class="form-field">
+      <label class="form-label">Task Name *</label>
+      <input class="form-input" id="quick-task-name" type="text" placeholder="What needs to be done?"
+        onkeydown="if(event.key==='Enter')submitQuickTask()"
+        style="font-size:15px;padding:10px 12px">
+    </div>
+    <div class="form-field">
+      <label class="form-label">Section</label>
+      <select class="form-input" id="quick-task-section">
+        <option value="Design">Design</option>
+        <option value="Engineering">Engineering</option>
+        <option value="Marketing">Marketing</option>
+      </select>
+    </div>
+    <p style="font-size:12px;color:var(--text3);margin-top:4px;line-height:1.5">You can add assignee, priority, due date, description and more right after creating.</p>
+  </div>
+  <div class="modal-footer" style="padding-top:8px">
+    <button class="btn btn-secondary" onclick="closeQuickAdd()">Cancel</button>
+    <button class="btn btn-primary" onclick="submitQuickTask()">Create &amp; Edit Details →</button>
+  </div>
+</div>
+
+<!-- TASK DETAIL PANEL -->
+<div class="overlay" id="overlay" onclick="closeDetail()"></div>
+<div class="detail-panel" id="detail-panel">
+  <div class="detail-header">
+    <div id="detail-checkbox" class="task-checkbox" onclick="toggleDetailCheck()"></div>
+    <div class="detail-title" id="detail-title" contenteditable="true" spellcheck="false"
+      style="outline:none;border-bottom:2px solid transparent;transition:border-color 0.15s;padding-bottom:2px"
+      onfocus="this.style.borderBottomColor='var(--accent)'"
+      onblur="this.style.borderBottomColor='transparent'">Task Title</div>
+    <button class="detail-close" onclick="closeDetail()">✕</button>
+  </div>
+
+  <div class="detail-body">
+    <div class="detail-section">
+      <div class="detail-section-title">Details</div>
+
+      <div class="detail-meta-row" onclick="toggleDropdown('status-dropdown',this)">
+        <span class="detail-meta-label">Status</span>
+        <div id="detail-status"></div>
+        <span style="margin-left:auto;color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div id="status-dropdown" class="inline-dropdown" style="display:none">
+        <div class="dropdown-option" onclick="setDetailStatus('todo')"><span class="status-badge todo"><span class="dot"></span>To Do</span></div>
+        <div class="dropdown-option" onclick="setDetailStatus('in-progress')"><span class="status-badge in-progress"><span class="dot"></span>In Progress</span></div>
+        <div class="dropdown-option" onclick="setDetailStatus('in-review')"><span class="status-badge in-review"><span class="dot"></span>In Review</span></div>
+        <div class="dropdown-option" onclick="setDetailStatus('done')"><span class="status-badge done"><span class="dot"></span>Done</span></div>
+      </div>
+
+      <div class="detail-meta-row" onclick="toggleDropdown('priority-dropdown',this)">
+        <span class="detail-meta-label">Priority</span>
+        <div id="detail-priority"></div>
+        <span style="margin-left:auto;color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div id="priority-dropdown" class="inline-dropdown" style="display:none">
+        <div class="dropdown-option" onclick="setDetailPriority('high')"><span class="priority-badge high">🔴 High</span></div>
+        <div class="dropdown-option" onclick="setDetailPriority('medium')"><span class="priority-badge medium">🟠 Medium</span></div>
+        <div class="dropdown-option" onclick="setDetailPriority('low')"><span class="priority-badge low">🔵 Low</span></div>
+        <div class="dropdown-option" onclick="setDetailPriority('none')"><span class="priority-badge none">— None</span></div>
+      </div>
+
+      <div class="detail-meta-row" onclick="toggleDropdown('assignee-dropdown',this)">
+        <span class="detail-meta-label">Assignee</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div id="detail-avatar" class="mini-avatar" style="background:var(--border);color:var(--text3)">?</div>
+          <span id="detail-assignee" class="detail-meta-value">Unassigned</span>
+        </div>
+        <span style="margin-left:auto;color:var(--text3);font-size:10px">▾</span>
+      </div>
+      <div id="assignee-dropdown" class="inline-dropdown" style="display:none">
+        <div class="dropdown-option" onclick="setDetailAssignee('Unassigned','','','')">
+          <div class="mini-avatar" style="background:var(--border);color:var(--text3)">?</div> Unassigned
+        </div>
+        <div class="dropdown-option" onclick="setDetailAssignee('Alex Kumar','AK','linear-gradient(135deg,#6c63ff,#a855f7)')">
+          <div class="mini-avatar" style="background:linear-gradient(135deg,#6c63ff,#a855f7)">AK</div> Alex Kumar
+        </div>
+        <div class="dropdown-option" onclick="setDetailAssignee('Sam Lee','SL','linear-gradient(135deg,#10b981,#3b82f6)')">
+          <div class="mini-avatar" style="background:linear-gradient(135deg,#10b981,#3b82f6)">SL</div> Sam Lee
+        </div>
+        <div class="dropdown-option" onclick="setDetailAssignee('Maria G.','MG','linear-gradient(135deg,#f59e0b,#ef4444)')">
+          <div class="mini-avatar" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">MG</div> Maria G.
+        </div>
+        <div class="dropdown-option" onclick="setDetailAssignee('Jordan P.','JP','linear-gradient(135deg,#ec4899,#6366f1)')">
+          <div class="mini-avatar" style="background:linear-gradient(135deg,#ec4899,#6366f1)">JP</div> Jordan P.
+        </div>
+      </div>
+
+      <div class="detail-meta-row" style="cursor:default">
+        <span class="detail-meta-label">Due Date</span>
+        <input type="date" id="detail-due-input" class="form-input"
+          style="border:none;background:transparent;padding:0;font-size:13px;font-weight:500;color:var(--text);cursor:pointer;width:auto;outline:none">
+      </div>
+
+      <div class="detail-meta-row" style="cursor:default">
+        <span class="detail-meta-label">Tags</span>
+        <div id="detail-tags" style="display:flex;gap:4px;flex-wrap:wrap"></div>
+        <button onclick="addTag()" style="margin-left:auto;background:transparent;border:1px dashed var(--border2);border-radius:4px;padding:1px 7px;font-size:10px;color:var(--text3);cursor:pointer;font-family:'DM Sans',sans-serif">+ tag</button>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">Description</div>
+      <div class="description-area" id="detail-desc"
+        contenteditable="true" spellcheck="false"
+        style="outline:none;cursor:text"
+        data-empty="1"
+        onfocus="if(this.dataset.empty){this.textContent='';delete this.dataset.empty;this.style.color='var(--text2)'}"
+        onblur="if(!this.textContent.trim()){this.textContent='Click to add description…';this.dataset.empty='1';this.style.color='var(--text3)'}">Click to add description…</div>
+    </div>
+
+    <div class="detail-section">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div class="detail-section-title" style="margin-bottom:0">Subtasks</div>
+        <button onclick="addSubtask()" style="background:transparent;border:none;color:var(--accent);font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif">＋ Add subtask</button>
+      </div>
+      <div id="subtask-list"></div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">Activity</div>
+      <div class="comment-list" id="comment-list"></div>
+    </div>
+  </div>
+
+  <div class="comment-input-row">
+    <div class="mini-avatar" style="background:linear-gradient(135deg,#6c63ff,#a855f7)">AK</div>
+    <input class="comment-input" id="comment-input" type="text" placeholder="Add a comment… Use @ to mention" onkeydown="if(event.key==='Enter')postComment()">
+    <button class="btn btn-primary" style="padding:6px 12px;font-size:12px" onclick="postComment()">Send</button>
+  </div>
+</div>
+
+<style>
+  .color-swatch {
+    width:26px;height:26px;border-radius:6px;cursor:pointer;
+    border:2px solid transparent;transition:all 0.15s;
+  }
+  .color-swatch:hover { transform:scale(1.1); }
+  .color-swatch.selected { border-color:var(--text);box-shadow:0 0 0 2px white inset; }
+
+  .inline-dropdown {
+    background:var(--bg2);
+    border:1px solid var(--border2);
+    border-radius:var(--radius-sm);
+    box-shadow:0 4px 16px rgba(0,0,0,0.12);
+    margin:2px 8px 8px 88px;
+    overflow:hidden;
+  }
+  .dropdown-option {
+    display:flex;align-items:center;gap:8px;
+    padding:8px 12px;
+    cursor:pointer;
+    font-size:13px;
+    transition:background 0.1s;
+  }
+  .dropdown-option:hover { background:var(--bg); }
+</style>
+
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+let selectedProjectColor = '#6c63ff';
+let currentTask = null;
+let tagIdx = 0;
+
+// ─── Tab / View switching ─────────────────────────────────────────────────────
+function switchTab(el, view) {
+  document.querySelectorAll('.view-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + view).classList.add('active');
+}
+
+function toggleGroup(header) {
+  const body = header.nextElementSibling;
+  const toggle = header.querySelector('.group-toggle');
+  const collapsed = body.style.display === 'none';
+  body.style.display = collapsed ? '' : 'none';
+  toggle.classList.toggle('open', collapsed);
+}
+
+function toggleCheck(el) {
+  el.classList.toggle('checked');
+  el.textContent = el.classList.contains('checked') ? '✓' : '';
+  el.closest('.task-row').classList.toggle('completed', el.classList.contains('checked'));
+}
+
+function setView(v) {
+  if (v === 'inbox') document.getElementById('project-name').textContent = 'My Tasks';
+}
+
+function switchProject(el, name) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('project-name').textContent = name;
+}
+
+// ─── Project Modal ────────────────────────────────────────────────────────────
+function openProjectModal() {
+  document.getElementById('project-modal').classList.add('open');
+  document.getElementById('project-modal-overlay').classList.add('show');
+  setTimeout(() => document.getElementById('proj-name-input').focus(), 60);
+}
+
+function closeProjectModal() {
+  document.getElementById('project-modal').classList.remove('open');
+  document.getElementById('project-modal-overlay').classList.remove('show');
+}
+
+function selectProjectColor(el, color) {
+  selectedProjectColor = color;
+  document.getElementById('proj-color-preview').style.background = color;
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function createProject() {
+  const nameInput = document.getElementById('proj-name-input');
+  const name = nameInput.value.trim();
+  if (!name) {
+    nameInput.style.borderColor = 'var(--p-high)';
+    nameInput.focus();
+    return;
+  }
+  nameInput.style.borderColor = '';
+  // Find the workspace section in sidebar and insert before the "New Project" button
+  const workspaceSection = document.querySelector('.sidebar-section:nth-of-type(3)');
+  const addBtn = workspaceSection ? workspaceSection.querySelector('.nav-item:last-child') : null;
+  const navItem = document.createElement('div');
+  navItem.className = 'nav-item';
+  navItem.innerHTML = `<div class="project-dot" style="background:${selectedProjectColor}"></div> ${escHtml(name)}`;
+  navItem.onclick = function() { switchProject(this, name); };
+  if (addBtn) workspaceSection.insertBefore(navItem, addBtn);
+  switchProject(navItem, name);
+  closeProjectModal();
+  nameInput.value = '';
+  document.getElementById('proj-desc-input').value = '';
+  document.getElementById('proj-color-preview').style.background = '#6c63ff';
+  selectedProjectColor = '#6c63ff';
+  document.querySelectorAll('.color-swatch').forEach(s => { s.classList.remove('selected'); });
+  document.querySelector('.color-swatch[data-color="#6c63ff"]').classList.add('selected');
+}
+
+// ─── Quick Add Task ───────────────────────────────────────────────────────────
+function openQuickAdd() {
+  document.getElementById('quick-task-modal').classList.add('open');
+  document.getElementById('quick-modal-overlay').classList.add('show');
+  setTimeout(() => document.getElementById('quick-task-name').focus(), 60);
+}
+
+function closeQuickAdd() {
+  document.getElementById('quick-task-modal').classList.remove('open');
+  document.getElementById('quick-modal-overlay').classList.remove('show');
+  document.getElementById('quick-task-name').value = '';
+  document.getElementById('quick-task-name').style.borderColor = '';
+}
+
+function submitQuickTask() {
+  const nameInput = document.getElementById('quick-task-name');
+  const name = nameInput.value.trim();
+  if (!name) {
+    nameInput.style.borderColor = 'var(--p-high)';
+    nameInput.focus();
+    return;
+  }
+  const section = document.getElementById('quick-task-section').value;
+  closeQuickAdd();
+  addTaskRowToSection(name, section);
+  openNewTaskDetail(name);
+}
+
+function addTaskRowToSection(name, sectionName) {
+  const groups = document.querySelectorAll('.list-group');
+  let target = null;
+  groups.forEach(g => {
+    const label = g.querySelector('.group-name');
+    if (label && label.textContent === sectionName) target = g;
+  });
+  if (!target) target = groups[0];
+  const body = target.querySelector('.group-body');
+  const addRow = body ? body.querySelector('.add-task-row') : null;
+  const row = document.createElement('div');
+  row.className = 'task-row';
+  row.innerHTML = `
+    <div class="task-title-cell">
+      <div class="task-checkbox" onclick="event.stopPropagation();toggleCheck(this)"></div>
+      <span class="task-title">${escHtml(name)}</span>
+    </div>
+    <div><span class="priority-badge none">— None</span></div>
+    <div><span class="status-badge todo"><span class="dot"></span>To Do</span></div>
+    <div class="assignee-cell"><span style="font-size:12px;color:var(--text3)">Unassigned</span></div>
+    <div class="due-date" style="color:var(--text3)">—</div>
+  `;
+  row.onclick = () => openNewTaskDetail(name);
+  if (addRow) body.insertBefore(row, addRow);
+  else if (body) body.appendChild(row);
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ─── Detail Panel ─────────────────────────────────────────────────────────────
+function openNewTaskDetail(title) {
+  currentTask = {
+    title, status:'todo', priority:'none',
+    assignee:'Unassigned', initials:'', avatarBg:'',
+    due:'', desc:'', subtasks:[], comments:[], isNew:true
+  };
+  renderDetailPanel(currentTask);
+  document.getElementById('detail-panel').classList.add('open');
+  document.getElementById('overlay').classList.add('show');
+  setTimeout(() => {
+    const t = document.getElementById('detail-title');
+    t.focus();
+    // Move cursor to end
+    const range = document.createRange();
+    range.selectNodeContents(t);
+    range.collapse(false);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+  }, 120);
+}
+
+function openDetail(title, status, priority, assignee, initials, avatarBg, due, desc) {
+  currentTask = {
+    title, status, priority, assignee, initials, avatarBg, due, desc,
+    subtasks: [
+      { text:'Create initial sketches', done:true },
+      { text:'Stakeholder review', done:true },
+      { text:'Final export and handoff', done:false },
+    ],
+    comments: [
+      { initials:'SL', bg:'linear-gradient(135deg,#10b981,#3b82f6)', author:'Sam Lee', time:'2 hours ago', text:'Updated the wireframe based on feedback. Main nav and hero look good now.' },
+      { initials:'MG', bg:'linear-gradient(135deg,#f59e0b,#ef4444)', author:'Maria G.', time:'yesterday', text:'Looks great! Can we add a testimonials section? @Alex Kumar thoughts?' },
+      { initials:'AK', bg:'linear-gradient(135deg,#6c63ff,#a855f7)', author:'Alex Kumar', time:'yesterday', text:"Good idea, let's add it after pricing. I'll update the Figma file." },
+    ],
+    isNew:false
+  };
+  renderDetailPanel(currentTask);
+  document.getElementById('detail-panel').classList.add('open');
+  document.getElementById('overlay').classList.add('show');
+}
+
+function renderDetailPanel(t) {
+  // Title
+  document.getElementById('detail-title').textContent = t.title;
+  document.getElementById('detail-title').style.borderBottomColor = 'transparent';
+
+  // Checkbox
+  const cb = document.getElementById('detail-checkbox');
+  cb.classList.toggle('checked', t.status === 'done');
+  cb.textContent = t.status === 'done' ? '✓' : '';
+
+  setDetailStatus(t.status, true);
+  setDetailPriority(t.priority || 'none', true);
+
+  // Assignee
+  const av = document.getElementById('detail-avatar');
+  if (t.initials) {
+    av.textContent = t.initials; av.style.background = t.avatarBg; av.style.color = 'white';
+    document.getElementById('detail-assignee').textContent = t.assignee;
+  } else {
+    av.textContent = '?'; av.style.background = 'var(--border)'; av.style.color = 'var(--text3)';
+    document.getElementById('detail-assignee').textContent = 'Unassigned';
+  }
+
+  // Due date
+  document.getElementById('detail-due-input').value = t.due ? dueDateToInput(t.due) : '';
+
+  // Tags
+  const tagsEl = document.getElementById('detail-tags');
+  tagsEl.innerHTML = t.isNew ? '' : '<span class="tag tag-purple" style="cursor:pointer" title="Click to remove" onclick="this.remove()">Design</span><span class="tag tag-orange" style="cursor:pointer" title="Click to remove" onclick="this.remove()">Q4</span>';
+
+  // Description
+  const descEl = document.getElementById('detail-desc');
+  if (t.desc) {
+    descEl.textContent = t.desc;
+    descEl.style.color = 'var(--text2)';
+    delete descEl.dataset.empty;
+  } else {
+    descEl.textContent = 'Click to add description…';
+    descEl.style.color = 'var(--text3)';
+    descEl.dataset.empty = '1';
+  }
+
+  renderSubtasks(t.subtasks);
+  renderComments(t.comments);
+  closeAllDropdowns();
+}
+
+function renderSubtasks(subtasks) {
+  const list = document.getElementById('subtask-list');
+  if (!subtasks || subtasks.length === 0) {
+    list.innerHTML = '<p style="font-size:12px;color:var(--text3);padding:4px 8px">No subtasks yet. Click + Add subtask to get started.</p>';
+    return;
+  }
+  list.innerHTML = '';
+  subtasks.forEach((s, i) => {
+    const div = document.createElement('div');
+    div.className = 'subtask-item';
+    div.innerHTML = `
+      <div class="task-checkbox${s.done?' checked':''}" style="width:14px;height:14px;font-size:9px" onclick="toggleSubtask(${i})">${s.done?'✓':''}</div>
+      <span class="subtask-title" style="${s.done?'text-decoration:line-through;color:var(--text3)':''}">${escHtml(s.text)}</span>
+      <button onclick="removeSubtask(${i})" style="margin-left:auto;background:none;border:none;color:var(--text3);cursor:pointer;font-size:12px;padding:0 4px;line-height:1">✕</button>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function renderComments(comments) {
+  const list = document.getElementById('comment-list');
+  if (!comments || comments.length === 0) {
+    list.innerHTML = '<p style="font-size:12px;color:var(--text3)">No comments yet. Be the first to comment.</p>';
+    return;
+  }
+  list.innerHTML = '';
+  comments.forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'comment-item';
+    div.innerHTML = `
+      <div class="mini-avatar" style="background:${c.bg}">${c.initials}</div>
+      <div class="comment-body">
+        <span class="comment-author">${c.author}</span><span class="comment-time">${c.time}</span>
+        <div class="comment-text">${c.text}</div>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function closeDetail() {
+  document.getElementById('detail-panel').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+  closeAllDropdowns();
+}
+
+function toggleDetailCheck() {
+  const cb = document.getElementById('detail-checkbox');
+  cb.classList.toggle('checked');
+  const isDone = cb.classList.contains('checked');
+  cb.textContent = isDone ? '✓' : '';
+  if (currentTask) currentTask.status = isDone ? 'done' : 'todo';
+  setDetailStatus(isDone ? 'done' : 'todo', true);
+}
+
+// ─── Inline Dropdowns ─────────────────────────────────────────────────────────
+function closeAllDropdowns() {
+  document.querySelectorAll('.inline-dropdown').forEach(d => d.style.display = 'none');
+}
+
+function toggleDropdown(id) {
+  const dd = document.getElementById(id);
+  const isOpen = dd.style.display !== 'none';
+  closeAllDropdowns();
+  if (!isOpen) dd.style.display = 'block';
+}
+
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.detail-meta-row') && !e.target.closest('.inline-dropdown')) {
+    closeAllDropdowns();
+  }
+}, true);
+
+function setDetailStatus(status, silent) {
+  if (!silent && currentTask) currentTask.status = status;
+  const label = { 'todo':'To Do','in-progress':'In Progress','in-review':'In Review','done':'Done' };
+  document.getElementById('detail-status').innerHTML =
+    `<span class="status-badge ${status}"><span class="dot"></span>${label[status]||'To Do'}</span>`;
+  if (!silent) {
+    const done = status === 'done';
+    const cb = document.getElementById('detail-checkbox');
+    cb.classList.toggle('checked', done);
+    cb.textContent = done ? '✓' : '';
+    closeAllDropdowns();
+  }
+}
+
+function setDetailPriority(priority, silent) {
+  if (!silent && currentTask) currentTask.priority = priority;
+  const label = { 'high':'🔴 High','medium':'🟠 Medium','low':'🔵 Low','none':'— None' };
+  document.getElementById('detail-priority').innerHTML =
+    `<span class="priority-badge ${priority}">${label[priority]||'— None'}</span>`;
+  if (!silent) closeAllDropdowns();
+}
+
+function setDetailAssignee(name, initials, bg) {
+  if (currentTask) { currentTask.assignee = name; currentTask.initials = initials; currentTask.avatarBg = bg; }
+  const av = document.getElementById('detail-avatar');
+  if (initials) { av.textContent = initials; av.style.background = bg; av.style.color = 'white'; }
+  else { av.textContent = '?'; av.style.background = 'var(--border)'; av.style.color = 'var(--text3)'; }
+  document.getElementById('detail-assignee').textContent = name || 'Unassigned';
+  closeAllDropdowns();
+}
+
+// ─── Subtasks ─────────────────────────────────────────────────────────────────
+function addSubtask() {
+  const text = prompt('Subtask name:');
+  if (!text || !text.trim() || !currentTask) return;
+  currentTask.subtasks.push({ text:text.trim(), done:false });
+  renderSubtasks(currentTask.subtasks);
+}
+
+function toggleSubtask(i) {
+  if (!currentTask) return;
+  currentTask.subtasks[i].done = !currentTask.subtasks[i].done;
+  renderSubtasks(currentTask.subtasks);
+}
+
+function removeSubtask(i) {
+  if (!currentTask) return;
+  currentTask.subtasks.splice(i, 1);
+  renderSubtasks(currentTask.subtasks);
+}
+
+// ─── Comments ─────────────────────────────────────────────────────────────────
+function postComment() {
+  const input = document.getElementById('comment-input');
+  const text = input.value.trim();
+  if (!text || !currentTask) return;
+  currentTask.comments.push({ initials:'AK', bg:'linear-gradient(135deg,#6c63ff,#a855f7)', author:'Alex Kumar', time:'just now', text });
+  renderComments(currentTask.comments);
+  input.value = '';
+  const last = document.getElementById('comment-list').lastElementChild;
+  if (last) last.scrollIntoView({ behavior:'smooth' });
+}
+
+// ─── Tags ─────────────────────────────────────────────────────────────────────
+const TAG_STYLES = ['tag-purple','tag-green','tag-orange'];
+function addTag() {
+  const text = prompt('Tag name:');
+  if (!text || !text.trim()) return;
+  const tagsEl = document.getElementById('detail-tags');
+  const span = document.createElement('span');
+  span.className = `tag ${TAG_STYLES[tagIdx % TAG_STYLES.length]}`;
+  span.textContent = text.trim();
+  span.onclick = () => span.remove();
+  span.style.cursor = 'pointer';
+  span.title = 'Click to remove';
+  tagsEl.appendChild(span);
+  tagIdx++;
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function dueDateToInput(str) {
+  if (!str) return '';
+  const months = { Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11 };
+  const m = str.match(/(\w+)\s+(\d+),\s+(\d+)/);
+  if (m) {
+    const mo = String(months[m[1]] + 1).padStart(2,'0');
+    const day = m[2].padStart(2,'0');
+    return `${m[3]}-${mo}-${day}`;
+  }
+  return '';
+}
+</script>
+</body>
+</html>
